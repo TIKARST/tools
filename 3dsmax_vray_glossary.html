@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3ds Max + V-Ray 全功能中英文对照总览</title>
+  <style>
+    :root {
+      --bg-body: #16171a;
+      --bg-header: #1e2024;
+      --bg-card: #22252a;
+      --bg-card-hover: #292d34;
+      --bg-input: #121316;
+      --border-color: #32363e;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --text-main: #f3f4f6;
+      --text-sub: #a1a8b3;
+      --text-muted: #6e7683;
+      --kbd-bg: #141619;
+      --kbd-border: #3f444e;
+      --tag-bg: #2c313a;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Top Control Bar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(30, 32, 36, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .badge-count {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .view-btn.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 0.9rem;
+    }
+
+    #searchInput {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 9px 85px 9px 36px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #searchInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    #clearBtn {
+      position: absolute;
+      right: 10px;
+      background: var(--tag-bg);
+      border: none;
+      color: var(--text-sub);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    #clearBtn:hover {
+      color: #fff;
+      background: #3e4450;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-sub);
+      padding: 4px 11px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .filter-pill:hover {
+      border-color: #525866;
+      color: var(--text-main);
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* Main Content Container */
+    main {
+      max-width: 1400px;
+      margin: 20px auto 64px;
+      padding: 0 20px;
+    }
+
+    .section-block {
+      margin-bottom: 32px;
+      scroll-margin-top: 148px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .section-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .section-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Card Grid View */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: #464c56;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .en-term {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #60a5fa;
+      cursor: pointer;
+      word-break: break-word;
+    }
+
+    .en-term:hover {
+      text-decoration: underline;
+    }
+
+    .kbd-badge {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.75rem;
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      color: #fbbf24;
+      padding: 1px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cn-term {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f9fafb;
+      margin-bottom: 6px;
+    }
+
+    .desc {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+    }
+
+    /* Compact Table View */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+
+    th {
+      background: #1c1f24;
+      color: var(--text-sub);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: var(--bg-card-hover);
+    }
+
+    .col-en {
+      width: 28%;
+      min-width: 220px;
+    }
+
+    .col-cn {
+      width: 22%;
+      min-width: 170px;
+      font-weight: 600;
+      color: #f9fafb;
+    }
+
+    .col-key {
+      width: 12%;
+      min-width: 110px;
+    }
+
+    .col-desc {
+      width: 38%;
+      min-width: 260px;
+      color: var(--text-sub);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    mark {
+      background: rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
+    /* Back to Top Floating Button */
+    #backToTop {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: none;
+      z-index: 150;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    #backToTop:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #1f2937;
+      border: 1px solid var(--success);
+      color: #ecfdf5;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      header {
+        padding: 10px 14px;
+      }
+      main {
+        padding: 0 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="title-row">
+        <div class="title-group">
+          <h1>3ds Max + V-Ray 全功能中英文对照总览</h1>
+          <span class="badge-count" id="resultCount">共 102 条</span>
+        </div>
+        <div class="controls-right">
+          <div class="view-toggle" role="group" aria-label="视图切换">
+            <button type="button" class="view-btn active" id="btnCardView">卡片视图</button>
+            <button type="button" class="view-btn" id="btnTableView">紧凑表格</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="默认展示全部条目可上下滚动 · 输入英文/中文/快捷键即时过滤（按 / 聚焦）"
+          autocomplete="off"
+        />
+        <button id="clearBtn" type="button">清空 (Esc)</button>
+      </div>
+
+      <div class="filter-bar" id="filterBar"></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="contentRoot"></div>
+    <div class="empty-state" id="emptyState">未找到匹配的命令或参数，请尝试更换关键词。</div>
+  </main>
+
+  <button id="backToTop" type="button" title="回到顶部">↑ 顶部</button>
+  <div id="toast">已复制到剪贴板</div>
+
+  <script>
+    const GLOSSARY = [
+  {
+    "cat": "顶部菜单栏",
+    "en": "File -> Reset / Merge / Replace",
+    "cn": "文件 -> 重置 / 合并 / 替换",
+    "key": "",
+    "desc": "Merge 用于导入外部 .max 模型到当前场景而不覆盖现有物体；Replace 用于同名替换模型"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "File -> Import / Export / Export Selected",
+    "cn": "文件 -> 导入 / 导出 / 导出选定对象",
+    "key": "",
+    "desc": "导入 CAD 图纸 (.dwg) 或导出 .fbx / .obj 通用格式"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "File -> Reference -> XRef Objects / Scene",
+    "cn": "文件 -> 外部参照对象 / 外部参照场景",
+    "key": "",
+    "desc": "大型展厅/商业空间多人协作，或外部引用高精度模型减小主文件体积"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "File -> Archive",
+    "cn": "文件 -> 归档",
+    "key": "",
+    "desc": "将当前场景模型与所有外部贴图、IES 光域网自动打包成 .zip 压缩包防丢图"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Edit -> Hold / Fetch",
+    "cn": "编辑 -> 暂存 / 取回",
+    "key": "Ctrl+H / Alt+Ctrl+F",
+    "desc": "高危操作（如布尔运算、高模塌陷）前的内存级快速快照备份与还原"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Edit -> Clone (Copy / Instance / Reference)",
+    "cn": "编辑 -> 克隆（复制 / 实例 / 参考）",
+    "key": "Ctrl+V",
+    "desc": "Instance 双向关联修改参数；Copy 完全独立；Reference 单向继承原始修改器"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Edit -> Select Similar / Select Invert",
+    "cn": "编辑 -> 选择类似对象 / 反选",
+    "key": "Ctrl+I",
+    "desc": "一键选中场景中同类灯具、同材质或同拓扑结构的构件"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Tools -> Align / Quick Align",
+    "cn": "工具 -> 对齐 / 快速对齐",
+    "key": "Alt+A / Shift+A",
+    "desc": "精准对齐物体中心、轴心或最大/最小边界轴（做吊顶、地台对齐必备）"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Tools -> Array / Spacing Tool",
+    "cn": "工具 -> 阵列 / 间隔工具",
+    "key": "Shift+I",
+    "desc": "Array 批量规则复制阵列；Spacing Tool 沿样条线路径等距排布物体"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Tools -> Snapshot / Rename Objects",
+    "cn": "工具 -> 快照 / 重命名对象",
+    "key": "",
+    "desc": "Snapshot 将变形体或路径阵列定格为静态网格；Rename Objects 批量规范命名"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Group -> Group / Ungroup / Explode",
+    "cn": "组 -> 成组 / 解组 / 炸开",
+    "key": "",
+    "desc": "Ungroup 仅解开最外层组；Explode 彻底打散所有嵌套多级组"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Group -> Open / Close / Attach / Detach",
+    "cn": "组 -> 打开组 / 关闭组 / 附加 / 分离",
+    "key": "",
+    "desc": "Open 临时打开粉红色组框微调内部零件，改完后 Close 保持原组结构"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Views -> Isolate Selection",
+    "cn": "视图 -> 孤立当前选择",
+    "key": "Alt+Q",
+    "desc": "隐藏其余所有无关物体，专注编辑当前选中的单个或多个模型"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Views -> Show Materials in Viewport As",
+    "cn": "视图 -> 在视口中显示材质为",
+    "key": "",
+    "desc": "切换标准明暗（Standard）或高质量明暗（High Quality）及贴图显示"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Views -> Viewport Configuration",
+    "cn": "视图 -> 视口配置",
+    "key": "",
+    "desc": "设置安全框（Safe Frames）、视口布局分割与显卡驱动显示精度"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Rendering -> Render Setup / Rendered Frame Window",
+    "cn": "渲染 -> 渲染设置 / 渲染帧窗口",
+    "key": "F10",
+    "desc": "打开 F10 渲染参数面板，或直接调出 V-Ray 帧缓存窗口（VFB）查看历史渲染"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Rendering -> Environment / Material Editor",
+    "cn": "渲染 -> 环境和效果 / 材质编辑器",
+    "key": "8 / M",
+    "desc": "设置环境背景贴图、V-Ray 物理相机曝光控制；切换精简/Slate 节点材质编辑器"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Rendering -> Asset Tracking / Batch Render",
+    "cn": "渲染 -> 资源追踪 / 批处理渲染",
+    "key": "Shift+T",
+    "desc": "排查丢失贴图路径、批量重定向贴图文件夹；多机位无人值守队列渲染"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Customize -> Units Setup (Display / System Unit)",
+    "cn": "自定义 -> 单位设置（显示单位 / 系统单位）",
+    "key": "",
+    "desc": "空间与展厅建模统一设为 Millimeters（毫米），导入 CAD 前务必核对系统单位"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Customize -> Preferences (Undo / Auto Backup)",
+    "cn": "自定义 -> 首选项（撤销次数 / 自动备份）",
+    "key": "",
+    "desc": "调大 Scene Undo 撤销步数（建议 50+）并设置自动保存间隔与备份文件数"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Customize -> Customize User Interface",
+    "cn": "自定义 -> 自定义用户界面",
+    "key": "",
+    "desc": "绑定自定义快捷键、四元菜单（Quad Menu）与工具栏图标按钮"
+  },
+  {
+    "cat": "顶部菜单栏",
+    "en": "Scripting -> Run Script / MAXScript Listener",
+    "cn": "脚本 -> 运行脚本 / 脚本侦听器",
+    "key": "F11",
+    "desc": "运行外部 .ms / .mse 场景清理脚本或一键建模插件"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Shade Selected Faces",
+    "cn": "选中面明暗/红框显示切换",
+    "key": "F2",
+    "desc": "切换选中多边形面时显示半透明红色高亮或仅红框边缘"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Wireframe / Default Shading",
+    "cn": "线框 / 默认明暗显示切换",
+    "key": "F3",
+    "desc": "建模最高频切换键，快速穿透模型观察内部结构与捕捉顶点"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Edged Faces",
+    "cn": "边面显示切换",
+    "key": "F4",
+    "desc": "在实体明暗模式下叠加显示拓扑网格布线"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Restrict to X / Y / Z Axis",
+    "cn": "锁定 X 轴 / Y 轴 / Z 轴约束",
+    "key": "F5 / F6 / F7",
+    "desc": "分别强制锁定沿单一坐标轴方向移动或变换，防止三维空间中误偏移"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Restrict to XY / YZ / ZX Plane",
+    "cn": "循环切换双轴向平面约束",
+    "key": "F8",
+    "desc": "在水平面（XY）或立面（XZ/YZ）双轴向之间循环切换移动约束"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Render Last",
+    "cn": "重复上次渲染",
+    "key": "F9",
+    "desc": "不打开 F10 面板，按上一次配置直接渲染当前激活视口"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Transform Type-In",
+    "cn": "变换输入浮窗",
+    "key": "F12",
+    "desc": "弹出精准坐标输入窗口，支持输入绝对世界坐标或相对偏移数值"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Select / Move / Rotate / Scale",
+    "cn": "选择 / 移动 / 旋转 / 缩放",
+    "key": "Q / W / E / R",
+    "desc": "四大基础变换工具；连续按 Q 可切换矩形/圆形/套索框选模式"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Snaps Toggle",
+    "cn": "2D / 2.5D / 3D 捕捉开关",
+    "key": "S",
+    "desc": "右键点击顶部磁铁图标可设置 Vertex（顶点）、Midpoint（中点）等捕捉项"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Angle Snap Toggle",
+    "cn": "角度捕捉开关",
+    "key": "A",
+    "desc": "开启后旋转物体按固定步进角度（默认 5°）吸附，轻松转出 45° / 90°"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Transform Gizmo Toggle",
+    "cn": "显示/隐藏坐标轴箭头",
+    "key": "X",
+    "desc": "若发现红绿蓝三轴箭头突然消失，按 X 键即可恢复（+ / - 键可放大缩小轴标）"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Zoom Extents Selected",
+    "cn": "最大化显示选定对象",
+    "key": "Z",
+    "desc": "视口镜头瞬间聚焦并居中显示当前选中的物体，未选中时显示全场景"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Hide/Show Grids",
+    "cn": "显示/隐藏视口网格",
+    "key": "G",
+    "desc": "快速隐藏或恢复视口底部的参考基准网格线"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Show Selection Brackets",
+    "cn": "显示/隐藏白色选择边界框",
+    "key": "J",
+    "desc": "关闭物体选中时四周出现的白色四角括号框，让视图更干净"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Select From Scene",
+    "cn": "按名称从场景列表选择",
+    "key": "H",
+    "desc": "打开场景大纲列表，支持按名称搜索、按类型过滤选择物体"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Viewport Statistics",
+    "cn": "视口统计信息（面数/帧率）",
+    "key": "7",
+    "desc": "在视口左上角实时显示总多边形面数（Polys）、顶点数与 FPS 帧率"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Render to Texture",
+    "cn": "渲染到纹理（贴图烘焙）",
+    "key": "0",
+    "desc": "打开贴图烘焙面板，将光影与材质烘焙到模型 UV 贴图上"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Perspective / Top / Front / Left",
+    "cn": "透视 / 顶 / 前 / 左视图",
+    "key": "P / T / F / L",
+    "desc": "快速切换标准正交视图与透视图（按 U 切换用户正交视图，按 C 切换相机视图）"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Maximize Viewport Toggle",
+    "cn": "单视口最大化 / 四视口切换",
+    "key": "Alt+W",
+    "desc": "在当前激活视口全屏与四视图布局之间快速切换"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "See-Through Display",
+    "cn": "模型半透明显示切换",
+    "key": "Alt+X",
+    "desc": "将选中模型变为半透明状态，对照底图或 CAD 线框描图建模必备"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Quick Render",
+    "cn": "快速渲染",
+    "key": "Shift+Q",
+    "desc": "直接启动渲染当前激活的摄影机或透视视图"
+  },
+  {
+    "cat": "功能键与快捷键",
+    "en": "Hide Geometry / Shapes / Lights / Cameras",
+    "cn": "按类别一键隐藏/显示",
+    "key": "Shift+G/S/L/C",
+    "desc": "快速隐藏场景中所有几何体(G)、样条线(S)、灯光(L)或摄影机(C)"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Chamfer (Quad / Tension)",
+    "cn": "切角（四边切角 / 张力）",
+    "key": "",
+    "desc": "Tension 设为 0.5 可做出柔和圆角高光，1.0 为硬边平切角；建议开启 Quad Chamfer"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Turbosmooth (Iterations / Isoline Display)",
+    "cn": "涡轮平滑（迭代次数 / 等参线显示）",
+    "key": "",
+    "desc": "软包、异形雕塑细分平滑；勾选 Isoline Display 避免视口网格线过密卡顿"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "UVW Map (Gizmo / Real-World Map Size)",
+    "cn": "UVW 贴图（线框 / 真实世界贴图大小）",
+    "key": "",
+    "desc": "建筑与展厅空间常用 Box（长方体）模式，配合真实物理尺寸控制木纹/石材比例"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Symmetry (Weld Seam / Threshold)",
+    "cn": "对称（焊接接缝 / 阈值）",
+    "key": "",
+    "desc": "比工具栏镜像更安全，不会导致法线翻转；接缝处出现黑线时微调 Threshold"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Sweep (Built-in Section / Banking)",
+    "cn": "扫描（内置截面 / 倾斜）",
+    "key": "",
+    "desc": "沿样条线生成踢脚线、石膏线、金属收边条；务必取消勾选 Banking 防止转角扭曲"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Shell (Inner/Outer Amount / Straighten Corners)",
+    "cn": "壳（内部/外部量 / 拉直边角）",
+    "key": "",
+    "desc": "单面墙体、玻璃或板材赋予物理厚度；必勾 Straighten Corners 保持转角垂直不外扩"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Extrude / Bevel Profile",
+    "cn": "挤出 / 倒角剖面",
+    "key": "",
+    "desc": "Extrude 将闭合样条线挤出为实体墙体/造型；Bevel Profile 沿路径扫掠自定义剖面线"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Lathe (Weld Core / Flip Normals)",
+    "cn": "车削（焊接内核 / 翻转法线）",
+    "key": "",
+    "desc": "将半剖面样条线绕轴旋转 360° 生成花瓶、灯罩、罗马柱等回转体模型"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "FFD 2x2x2 / 3x3x3 / 4x4x4",
+    "cn": "自由形式变形晶格",
+    "key": "",
+    "desc": "通过拖动外部控制点晶格，整体软性调整抱枕、窗帘或异形体块的轮廓弧度"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Bend / Twist / Taper / Noise",
+    "cn": "弯曲 / 扭曲 / 锥化 / 噪波",
+    "key": "",
+    "desc": "基础空间造型变形器，用于制作弧形背景墙、螺旋造型或自然地形起伏"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "ProOptimizer (Keep Textures / Merge Vertices)",
+    "cn": "专业优化（保留纹理 / 合并顶点）",
+    "key": "",
+    "desc": "精简外部导入的高面数植物/雕塑模型面数，同时完整保留原有 UV 贴图映射"
+  },
+  {
+    "cat": "修改器与建模",
+    "en": "Edit Normals / Smooth",
+    "cn": "编辑法线 / 平滑组",
+    "key": "",
+    "desc": "修复导入模型表面出现莫名黑斑、明暗过渡生硬或平滑组错误的问题"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Selection Filter (All / Geometry / Shapes / Lights)",
+    "cn": "选择过滤器（全部/几何体/图形/灯光）",
+    "key": "",
+    "desc": "在复杂场景中锁定只选灯光或只选几何体，防止框选家具时误动灯具与相机"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Window / Crossing Selection",
+    "cn": "窗口 / 交叉选择切换",
+    "key": "",
+    "desc": "切换框选逻辑：Window 需完全包住物体才选中，Crossing 框线碰到即选中"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Reference Coordinate System (View / World / Local)",
+    "cn": "参考坐标系（视图 / 世界 / 局部）",
+    "key": "",
+    "desc": "Local（局部）沿物体自身旋转后的倾斜轴向移动/缩放（调整斜向构件必用）"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Use Pivot Point Center",
+    "cn": "使用轴心点中心模式",
+    "key": "",
+    "desc": "长按图标切换围绕“各自轴心”、“共同选择中心”或“自定义变换中心”旋转"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Convert To: Editable Poly / Editable Spline",
+    "cn": "转换为：可编辑多边形 / 可编辑样条线",
+    "key": "右键菜单",
+    "desc": "将参数化几何体或图形转换为点、线、面自由编辑模式"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Object Properties -> Backface Cull / Renderable",
+    "cn": "对象属性 -> 背面消隐 / 可渲染",
+    "key": "右键菜单",
+    "desc": "单面墙体勾选 Backface Cull 可从外侧看穿室内；辅助参考线取消勾选 Renderable"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Hierarchy -> Affect Pivot Only -> Center to Object",
+    "cn": "层次面板 -> 仅影响轴 -> 居中到对象",
+    "key": "",
+    "desc": "修复模型坐标轴跑偏到十万八千里外的核心命令（也可点 Align to World 重置朝向）"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Display -> Display as Box",
+    "cn": "显示面板 -> 以方框显示",
+    "key": "",
+    "desc": "将卡顿的高面数植物或复杂雕塑在视口中简化为线框盒子，渲染时仍保持完整精度"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Utilities -> Reset XForm",
+    "cn": "实用程序 -> 重置变换",
+    "key": "",
+    "desc": "清除物体缩放与旋转历史矩阵，解决挤出厚度异常、切角变形与法线翻转的底层神器"
+  },
+  {
+    "cat": "主工具栏与命令面板",
+    "en": "Utilities -> Collapse / Measure",
+    "cn": "实用程序 -> 塌陷 / 测量",
+    "key": "",
+    "desc": "Collapse 将多个物体或修改器栈合并为单一网格；Measure 精确测量模型长宽高尺寸与表面积"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Sub-Object: Vertex / Edge / Border / Polygon / Element",
+    "cn": "子层级：顶点 / 边 / 边界 / 多边形 / 元素",
+    "key": "1 / 2 / 3 / 4 / 5",
+    "desc": "数字键 1~5 快速切换五大编辑层级，再次按同数字键退出子层级返回物体级别"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Attach / Detach",
+    "cn": "附加 / 分离",
+    "key": "",
+    "desc": "Attach 将多个独立物体合并进同一多边形；Detach 将选中的面拆分为独立新物体"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Extrude / Bevel",
+    "cn": "挤出 / 倒角",
+    "key": "",
+    "desc": "沿法线方向推拉出厚度；Bevel 可在推拉高度的同时控制顶部轮廓向内或向外缩放"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Inset / Outline",
+    "cn": "插入 / 轮廓",
+    "key": "",
+    "desc": "Inset 在面内部等距向内缩进一圈新边（制作门套、窗框、背景墙凹槽最核心命令）"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Bridge / Cap",
+    "cn": "桥接 / 封口",
+    "key": "",
+    "desc": "Bridge 打通两个相对的面或连接两条分离的边；Cap 在边界层级一键封死闭合洞口"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Connect / Chamfer",
+    "cn": "连接 / 切角",
+    "key": "",
+    "desc": "选中两条平行边点击 Connect 加分段线；Chamfer 切出倒角或将单个顶点切为圆面"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Slice Plane / QuickSlice",
+    "cn": "切片平面 / 快速切片",
+    "key": "",
+    "desc": "自由切割贯穿整个模型的水平或垂直结构分割线"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Cut / Target Weld",
+    "cn": "切割 / 目标焊接",
+    "key": "",
+    "desc": "Cut 手动点对点连线重新布线；Target Weld 拖拽一个顶点吸附合并到另一目标顶点"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Make Planar (X / Y / Z)",
+    "cn": "平面化（沿 X / Y / Z 轴拍平）",
+    "key": "",
+    "desc": "一键将参差不齐的多个顶点或倾斜墙面拍平到同一坐标平面上"
+  },
+  {
+    "cat": "可编辑多边形",
+    "en": "Flip / Soft Selection",
+    "cn": "翻转法线 / 软选择",
+    "key": "",
+    "desc": "Flip 解决模型单面黑面问题；Soft Selection 开启衰减拉动顶点实现平滑曲面过渡"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Progressive / Bucket Image Sampler",
+    "cn": "渐进式 / 分块图像采样器",
+    "key": "F10",
+    "desc": "测试小图调光用 Progressive 看实时预览；正式出大图切 Bucket 分块渲染更省内存且更稳"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Noise Threshold",
+    "cn": "噪点阈值",
+    "key": "",
+    "desc": "控制画面干净度的核心指标（测试给 0.05，出小图给 0.01，高精度成图给 0.005）"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Max Subdivs / Min Shading Rate",
+    "cn": "最大细分 / 最小着色率",
+    "key": "",
+    "desc": "限制单个像素的最高采样上限；提高 Min Shading Rate 可优先分配算力给阴影与反射"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Brute Force + Light Cache",
+    "cn": "暴力计算 + 灯光缓存",
+    "key": "",
+    "desc": "V-Ray CPU 渲染室内外全局光照（GI）主次引擎黄金标准组合，无黑斑且光影细节最准"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Light Cache Subdivs / Sample Size",
+    "cn": "灯光缓存细分 / 采样大小",
+    "key": "",
+    "desc": "测试给 500~800，正式出大图给 1500~2000，保障空间暗部与墙角漫反射平滑无噪点"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Color Mapping (Reinhard / Burn Value)",
+    "cn": "颜色贴图（莱因哈德 / 高光压制）",
+    "key": "",
+    "desc": "降低 Burn Value（如 0.3~0.5）可有效抑制窗口、射灯附近的高光死白过曝"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "Global Switches -> Override Mtl",
+    "cn": "全局开关 -> 覆盖材质",
+    "key": "",
+    "desc": "一键将全场景替换为统一素模白模材质（记得排除玻璃窗户），用于快速测试空间光影布局"
+  },
+  {
+    "cat": "V-Ray 渲染设置",
+    "en": "System -> Dynamic Memory Limit",
+    "cn": "系统 -> 动态内存限制",
+    "key": "",
+    "desc": "设为 0 表示自动调用全部可用物理内存（32GB 内存环境下建议保持默认 0 避免渲染崩溃）"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRayLight (Plane / Dome / Sphere / Mesh / Disc)",
+    "cn": "VRay灯光（平面 / 穹顶 / 球体 / 网格 / 圆盘）",
+    "key": "",
+    "desc": "Multiplier 倍增亮度；Mode: Temperature 色温；勾选 Invisible 渲染不可见；Dome 用于加载 HDRI 天空"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "Affect Diffuse / Specular / Reflections",
+    "cn": "影响漫反射 / 影响高光 / 影响反射",
+    "key": "",
+    "desc": "灯具反射面出现难看的白框时，取消勾选 Affect Reflections；纯补光灯可关闭 Affect Specular"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRaySun & VRaySky (Turbidity / Size Multiplier)",
+    "cn": "VRay太阳与天空（浊度 / 太阳尺寸倍增）",
+    "key": "",
+    "desc": "增大 Size Multiplier（如 3.0~6.0）可让室内投射的阳光阴影边缘变得柔和自然"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRayIES (IES File / Power / Filter Color)",
+    "cn": "VRay光域网射灯（光域网文件 / 功率 / 滤光颜色）",
+    "key": "",
+    "desc": "加载 .ies 真实灯具配光曲线文件，洗墙射灯与展厅重点照明核心光源"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRayMtl -> Diffuse / Reflect / Glossiness",
+    "cn": "VRay标准材质 -> 漫反射 / 反射 / 光泽度",
+    "key": "M",
+    "desc": "Glossiness 1.0 为纯镜面，0.7~0.85 为半哑光木饰面/石材，0.4~0.6 为磨砂金属"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "Fresnel IOR / Metalness",
+    "cn": "菲涅尔折射率 / 金属度",
+    "key": "",
+    "desc": "玻璃一般给 1.52，水给 1.33，瓷砖/漆面给 1.6~2.2；金属材质可直接拉高 Metalness 至 1.0"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "Refraction / Fog Color / Translucency / SSS",
+    "cn": "折射 / 烟雾颜色 / 半透明 / 次表面散射",
+    "key": "",
+    "desc": "Fog Color 控制有色玻璃的厚度染色深浅；Translucency 用于窗纱、灯罩透光"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "Coat Layer / Sheen Layer",
+    "cn": "清漆层 / 光泽层",
+    "key": "",
+    "desc": "Coat 用于亮光烤漆、木地板表面清漆；Sheen 用于天鹅绒、布艺沙发的边缘柔光绒毛感"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "Bump / Normal Map / Displacement",
+    "cn": "凹凸 / 法线贴图 / 置换",
+    "key": "",
+    "desc": "Bump 与 Normal 为光影假凹凸；做真实毛石墙、文化砖、长毛地毯立体起伏需用 Displacement"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRay2SidedMtl / VRayLightMtl / VRayOverrideMtl",
+    "cn": "双面材质 / 灯光材质 / 覆盖材质",
+    "key": "",
+    "desc": "2Sided 做薄窗纱；LightMtl 做线性灯带/发光字；OverrideMtl 消除深色木地板/红地毯的 GI 溢色"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRayDirt / VRayTriplanarTex / VRayBitmap",
+    "cn": "污垢贴图(AO) / 三平面纹理 / VRay位图",
+    "key": "",
+    "desc": "TriplanarTex 免展 UV 直接赋予无缝木纹石材；Bitmap 中法线/粗糙度贴图色彩空间选 Linear"
+  },
+  {
+    "cat": "V-Ray 灯光与材质",
+    "en": "VRayPhysicalCamera (F-Number / Shutter / ISO / Clipping)",
+    "cn": "VRay物理相机（光圈 / 快门 / 感光度 / 剪切）",
+    "key": "",
+    "desc": "室内常用光圈 4~8、快门 30~60；小空间穿墙架设机位必须开启 Clipping 近距裁剪平面"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VRayDenoiser (NVIDIA AI / Intel Open Image)",
+    "cn": "VRay降噪器（硬件/CPU智能降噪）",
+    "key": "",
+    "desc": "CPU 渲染推荐选择 Intel Open Image Denoise，保留纹理细节同时抹除暗部噪点"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VRayLightMix",
+    "cn": "灯光混合通道",
+    "key": "",
+    "desc": "渲染完成后无需重新渲染，直接在 VFB 帧缓存窗口里实时开关任意灯组、调节亮度与色温"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VRayRenderID / VRayWireColor / VRayCryptomatte",
+    "cn": "渲染ID / 线框颜色 / 蒙版通道",
+    "key": "",
+    "desc": "生成高对比度色块图，方便 Photoshop 后期魔棒一秒精准选区局部调色"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VRayZDepth",
+    "cn": "Z深度通道",
+    "key": "",
+    "desc": "黑白渐变景深距离图，用于在 PS 中添加展厅大空间空气透视雾效或镜头虚化"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VRayReflection / VRayRefraction / VRaySpecular",
+    "cn": "反射 / 折射 / 高光通道",
+    "key": "",
+    "desc": "在 PS 中设为滤色（Screen）模式叠加，单独提亮金属、大理石反射或玻璃通透质感"
+  },
+  {
+    "cat": "渲染通道与后期",
+    "en": "VFB History / Lens Effects (Bloom & Glare)",
+    "cn": "帧缓存历史记录 / 镜头特效（辉光与眩光）",
+    "key": "",
+    "desc": "在 VFB 窗口直接保存多版渲染对比，并开启 Bloom/Glare 为射灯与灯带添加真实光学光晕"
+  }
+];
+
+    const categories = ["全部", ...new Set(GLOSSARY.map(item => item.cat))];
+    let currentCat = "全部";
+    let searchQuery = "";
+    let viewMode = "card"; // "card" | "table"
+
+    const filterBar = document.getElementById("filterBar");
+    const contentRoot = document.getElementById("contentRoot");
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const resultCount = document.getElementById("resultCount");
+    const emptyState = document.getElementById("emptyState");
+    const toast = document.getElementById("toast");
+    const btnCardView = document.getElementById("btnCardView");
+    const btnTableView = document.getElementById("btnTableView");
+    const backToTop = document.getElementById("backToTop");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlight(text, query) {
+      const safeText = escapeHtml(text);
+      if (!query) return safeText;
+      const safeQuery = escapeRegExp(escapeHtml(query));
+      const regex = new RegExp(`(${safeQuery})`, "gi");
+      return safeText.replace(regex, "<mark>$1</mark>");
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove("show"), 1600);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(`已复制: ${text}`);
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`已复制: ${text}`);
+    }
+
+    function renderFilters() {
+      filterBar.innerHTML = categories.map(cat => {
+        const count = cat === "全部"
+          ? GLOSSARY.length
+          : GLOSSARY.filter(i => i.cat === cat).length;
+        const activeClass = cat === currentCat ? "active" : "";
+        return `<button class="filter-pill ${activeClass}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</button>`;
+      }).join("");
+
+      filterBar.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentCat = btn.dataset.cat;
+          renderFilters();
+          renderContent();
+        });
+      });
+    }
+
+    function renderSectionItems(items, rawQ) {
+      if (viewMode === "table") {
+        const rows = items.map(item => `
+          <tr>
+            <td class="col-en"><span class="en-term" data-copy="${escapeHtml(item.en)}" title="点击复制英文">${highlight(item.en, rawQ)}</span></td>
+            <td class="col-cn">${highlight(item.cn, rawQ)}</td>
+            <td class="col-key">${item.key ? `<span class="kbd-badge">${highlight(item.key, rawQ)}</span>` : "-"}</td>
+            <td class="col-desc">${highlight(item.desc, rawQ)}</td>
+          </tr>
+        `).join("");
+
+        return `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>英文原词（点击复制）</th>
+                  <th>中文官方对照</th>
+                  <th>快捷键 / 位置</th>
+                  <th>核心作用与参数提示</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const cards = items.map(item => `
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <div class="en-term" data-copy="${escapeHtml(item.en)}" title="点击复制英文名称">${highlight(item.en, rawQ)}</div>
+              ${item.key ? `<span class="kbd-badge">${highlight(item.key, rawQ)}</span>` : ""}
+            </div>
+            <div class="cn-term">${highlight(item.cn, rawQ)}</div>
+            <div class="desc">${highlight(item.desc, rawQ)}</div>
+          </div>
+        </article>
+      `).join("");
+
+      return `<div class="grid">${cards}</div>`;
+    }
+
+    function renderContent() {
+      const rawQ = searchQuery.trim();
+      const q = rawQ.toLowerCase();
+
+      const filtered = GLOSSARY.filter(item => {
+        const matchCat = currentCat === "全部" || item.cat === currentCat;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          item.en.toLowerCase().includes(q) ||
+          item.cn.toLowerCase().includes(q) ||
+          item.key.toLowerCase().includes(q) ||
+          item.desc.toLowerCase().includes(q) ||
+          item.cat.toLowerCase().includes(q)
+        );
+      });
+
+      resultCount.textContent = `显示 ${filtered.length} / ${GLOSSARY.length} 条`;
+
+      if (filtered.length === 0) {
+        contentRoot.innerHTML = "";
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+
+      // Group items by category in original order so all items are clearly sectioned on scroll
+      const grouped = [];
+      const groupMap = new Map();
+      for (const item of filtered) {
+        if (!groupMap.has(item.cat)) {
+          const arr = [];
+          groupMap.set(item.cat, arr);
+          grouped.push({ cat: item.cat, items: arr });
+        }
+        groupMap.get(item.cat).push(item);
+      }
+
+      contentRoot.innerHTML = grouped.map((group, idx) => `
+        <section class="section-block" id="sec-${idx}">
+          <div class="section-header">
+            <h2 class="section-title">${escapeHtml(group.cat)}</h2>
+            <span class="section-count">${group.items.length} 项</span>
+          </div>
+          ${renderSectionItems(group.items, rawQ)}
+        </section>
+      `).join("");
+
+      contentRoot.querySelectorAll("[data-copy]").forEach(el => {
+        el.addEventListener("click", () => copyText(el.dataset.copy));
+      });
+    }
+
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      clearBtn.style.display = searchQuery ? "block" : "none";
+      renderContent();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      clearBtn.style.display = "none";
+      renderContent();
+      searchInput.focus();
+    });
+
+    btnCardView.addEventListener("click", () => {
+      viewMode = "card";
+      btnCardView.classList.add("active");
+      btnTableView.classList.remove("active");
+      renderContent();
+    });
+
+    btnTableView.addEventListener("click", () => {
+      viewMode = "table";
+      btnTableView.classList.add("active");
+      btnCardView.classList.remove("active");
+      renderContent();
+    });
+
+    window.addEventListener("scroll", () => {
+      backToTop.style.display = window.scrollY > 360 ? "block" : "none";
+    });
+
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchInput) {
+        clearBtn.click();
+      }
+    });
+
+    renderFilters();
+    renderContent();
+  </script>
+</body>
+</html>
