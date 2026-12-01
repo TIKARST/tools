@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Album Studio - 印刷级画册排版工作台</title>
+<title>Album Studio - 印刷级 AI 画册排版工作台</title>
 <style>
   :root {
     --bg-app: #18181b;
@@ -14,21 +14,55 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-hover: #2563eb;
-    --danger: #ef4444;
 
-    /* 动态排版变量（由 JS 实时注入，无需重绘 DOM） */
+    /* 物理印刷参数 */
     --page-w: 210mm;
     --page-h: 297mm;
     --bleed: 3mm;
     --margin-top: 18mm;
     --margin-bottom: 20mm;
-    --margin-inside: 24mm;  /* 订口（内侧） */
-    --margin-outside: 14mm; /* 切口（外侧） */
+    --margin-inside: 24mm;
+    --margin-outside: 14mm;
     --guide-opacity: 1;
     --crop-display: block;
     --gutter-display: flex;
-    --zoom-scale: 0.75;
+    --zoom-scale: 0.72;
     --scale-offset-y: 0mm;
+
+    /* 审美主题变量（默认：瑞士国际主义） */
+    --paper-bg: #ffffff;
+    --ink-primary: #09090b;
+    --ink-secondary: #3f3f46;
+    --ink-muted: #71717a;
+    --rule-color: #d4d4d8;
+    --theme-accent: #e11d48;
+    --placeholder-bg: #f4f4f5;
+    --font-display: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  [data-theme="spatial"] {
+    --paper-bg: #faf9f6;
+    --ink-primary: #1c1917;
+    --ink-secondary: #44403c;
+    --ink-muted: #78716c;
+    --rule-color: #d6d3d1;
+    --theme-accent: #b45309;
+    --placeholder-bg: #efede8;
+    --font-display: "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  [data-theme="oriental"] {
+    --paper-bg: #f7f4ed;
+    --ink-primary: #1f1d1a;
+    --ink-secondary: #4a453e;
+    --ink-muted: #857d71;
+    --rule-color: #dcd5c7;
+    --theme-accent: #9f2b23;
+    --placeholder-bg: #ece6d8;
+    --font-display: "Songti SC", "SimSun", "STSong", Georgia, serif;
+    --font-body: "PingFang SC", "STHeiti", "Microsoft YaHei", sans-serif;
   }
 
   * {
@@ -38,7 +72,7 @@
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background-color: var(--bg-app);
     color: var(--text-main);
     display: flex;
@@ -48,8 +82,8 @@
 
   /* ================= 左侧控制面板 ================= */
   .sidebar {
-    width: 340px;
-    min-width: 340px;
+    width: 390px;
+    min-width: 390px;
     background-color: var(--bg-panel);
     border-right: 1px solid var(--border-color);
     display: flex;
@@ -59,7 +93,7 @@
   }
 
   .sidebar-header {
-    padding: 18px 20px;
+    padding: 14px 20px;
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
@@ -84,23 +118,58 @@
     font-weight: 500;
   }
 
+  .tab-nav {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+    background: #1c1c20;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active {
+    color: var(--text-main);
+    border-bottom-color: var(--accent);
+    background: var(--bg-panel);
+  }
+
   .sidebar-content {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 20px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
+  }
+
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .tab-pane.active {
+    display: flex;
   }
 
   .control-group {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
 
   .group-title {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -121,23 +190,209 @@
     color: var(--text-muted);
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
   }
 
-  select, input[type="number"] {
+  select, input[type="number"], input[type="text"], textarea {
     width: 100%;
     background: var(--bg-input);
     border: 1px solid var(--border-color);
     color: var(--text-main);
     padding: 7px 10px;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 12.5px;
+    font-family: inherit;
     outline: none;
     transition: border-color 0.2s;
   }
 
-  select:focus, input[type="number"]:focus {
+  textarea {
+    resize: vertical;
+    min-height: 76px;
+    line-height: 1.5;
+  }
+
+  select:focus, input:focus, textarea:focus {
     border-color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* 图片槽位微调卡片 */
+  .slot-control-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .slot-control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 36px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* 本地素材库缩略图网格 */
+  .asset-dropzone {
+    border: 1px dashed #52525b;
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .asset-dropzone:hover, .asset-dropzone.dragover {
+    border-color: var(--accent);
+    color: var(--text-main);
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  .asset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-height: 185px;
+    overflow-y: auto;
+  }
+
+  .asset-thumb {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    background: #111;
+  }
+
+  .asset-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .asset-filename {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.72);
+    color: #e4e4e7;
+    font-size: 9px;
+    padding: 2px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .asset-thumb:hover::after {
+    content: "填入当前页";
+    position: absolute;
+    inset: 0;
+    background: rgba(59, 130, 246, 0.85);
+    color: #fff;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+  }
+
+  .asset-del-btn {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .asset-thumb:hover .asset-del-btn {
+    opacity: 1;
+  }
+  .asset-del-btn:hover {
+    background: #ef4444;
+  }
+
+  /* 审美主题卡片 */
+  .theme-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .theme-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 9px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .theme-card.active {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.1);
+  }
+
+  .theme-card-info strong {
+    display: block;
+    font-size: 12.5px;
+    color: var(--text-main);
+    margin-bottom: 2px;
+  }
+
+  .theme-card-info span {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .theme-swatches {
+    display: flex;
+    gap: 4px;
+  }
+
+  .swatch {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
   }
 
   .btn-toggle-group {
@@ -157,7 +412,6 @@
     font-size: 12px;
     border-radius: 4px;
     cursor: pointer;
-    transition: all 0.15s;
   }
 
   .btn-toggle.active {
@@ -170,29 +424,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13px;
-    padding: 4px 0;
+    font-size: 12.5px;
+    padding: 3px 0;
   }
 
   .switch-row input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     accent-color: var(--accent);
     cursor: pointer;
-  }
-
-  .info-box {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 10px 12px;
-    font-size: 12px;
-    color: var(--text-muted);
-    line-height: 1.5;
-  }
-
-  .info-box strong {
-    color: var(--text-main);
   }
 
   .warn-box {
@@ -207,7 +447,7 @@
   }
 
   .sidebar-footer {
-    padding: 16px 20px;
+    padding: 12px 20px;
     border-top: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -219,12 +459,11 @@
     background: var(--accent);
     color: #fff;
     border: none;
-    padding: 10px;
+    padding: 9px 10px;
     border-radius: 6px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s;
   }
 
   .btn-primary:hover {
@@ -236,7 +475,7 @@
     background: var(--bg-input);
     color: var(--text-main);
     border: 1px solid var(--border-color);
-    padding: 8px;
+    padding: 7px 10px;
     border-radius: 6px;
     font-size: 12px;
     cursor: pointer;
@@ -246,12 +485,28 @@
     border-color: #52525b;
   }
 
+  .btn-accent-outline {
+    width: 100%;
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-accent-outline:hover {
+    background: rgba(16, 185, 129, 0.22);
+  }
+
   /* ================= 右侧画布预览区 ================= */
   .workspace {
     flex: 1;
     height: 100vh;
     overflow-y: auto;
-    padding: 40px 20px 100px;
+    padding: 36px 20px 100px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -295,7 +550,7 @@
     transform-origin: top center;
     transform: scale(var(--zoom-scale));
     margin-bottom: var(--scale-offset-y);
-    transition: transform 0.12s ease;
+    cursor: pointer;
   }
 
   .page-meta-tag {
@@ -303,35 +558,45 @@
     color: var(--text-muted);
     margin-bottom: 8px;
     display: flex;
-    gap: 12px;
+    gap: 10px;
+    align-items: center;
     letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
   }
 
-  /* 含出血位的物理总尺寸容器 */
+  .sheet-wrapper.selected .page-meta-tag {
+    background: var(--accent);
+    color: #fff;
+  }
+
   .bleed-box {
     position: relative;
     width: calc(var(--page-w) + var(--bleed) * 2);
     height: calc(var(--page-h) + var(--bleed) * 2);
-    background: #ffffff;
+    background: var(--paper-bg);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-    color: #111111;
+    color: var(--ink-primary);
     overflow: hidden;
   }
 
-  /* 成品裁切线框（Trim Box） */
+  .sheet-wrapper.selected .bleed-box {
+    box-shadow: 0 0 0 3px var(--accent), 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
   .trim-box {
     position: absolute;
     top: var(--bleed);
     left: var(--bleed);
     width: var(--page-w);
     height: var(--page-h);
-    outline: 1px dashed rgba(239, 68, 68, calc(0.5 * var(--guide-opacity)));
+    outline: 1px dashed rgba(239, 68, 68, calc(0.45 * var(--guide-opacity)));
     display: flex;
     flex-direction: column;
     z-index: 2;
   }
 
-  /* 四角印刷裁切标记 (最高层级，不被满版大图遮挡) */
   .crop-mark {
     display: var(--crop-display);
     position: absolute;
@@ -339,37 +604,55 @@
     height: var(--bleed);
     pointer-events: none;
     z-index: 20;
+    filter: drop-shadow(0 0 0.35mm rgba(255, 255, 255, 0.85));
   }
   .crop-tl { top: 0; left: 0; border-right: 0.25mm solid #000; border-bottom: 0.25mm solid #000; }
   .crop-tr { top: 0; right: 0; border-left: 0.25mm solid #000; border-bottom: 0.25mm solid #000; }
   .crop-bl { bottom: 0; left: 0; border-right: 0.25mm solid #000; border-top: 0.25mm solid #000; }
   .crop-br { bottom: 0; right: 0; border-left: 0.25mm solid #000; border-top: 0.25mm solid #000; }
 
-  /* 版心安全区（镜像对称逻辑核心） */
   .type-area {
     flex: 1;
     position: relative;
     margin-top: var(--margin-top);
     margin-bottom: var(--margin-bottom);
-    outline: 1px solid rgba(59, 130, 246, calc(0.35 * var(--guide-opacity)));
+    outline: 1px solid rgba(59, 130, 246, calc(0.32 * var(--guide-opacity)));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    z-index: 4;
   }
 
-  /* 奇数页（右页 Recto）：左侧为订口（Inside），右侧为切口（Outside） */
   .sheet-recto .type-area {
     margin-left: var(--margin-inside);
     margin-right: var(--margin-outside);
   }
-  /* 偶数页（左页 Verso）：右侧为订口（Inside），左侧为切口（Outside） */
   .sheet-verso .type-area {
     margin-left: var(--margin-outside);
     margin-right: var(--margin-inside);
   }
 
-  /* 订口视觉提示条（仅屏幕预览可见） */
+  /* 仿 InDesign/Illustrator 文本框溢出提示红标 */
+  .overflow-badge {
+    display: none;
+    position: absolute;
+    top: 2mm;
+    right: 2mm;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1.5mm 3mm;
+    border-radius: 3px;
+    z-index: 25;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    pointer-events: none;
+  }
+  .sheet-wrapper.has-overflow .overflow-badge {
+    display: block;
+  }
+
   .gutter-indicator {
     display: var(--gutter-display);
     position: absolute;
@@ -387,82 +670,386 @@
     pointer-events: none;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 9px;
     color: rgba(59, 130, 246, 0.65);
     writing-mode: vertical-rl;
     letter-spacing: 2px;
-    z-index: 5;
+    z-index: 6;
   }
 
   .sheet-recto .gutter-indicator { left: 0; border-right: 1px dotted rgba(59, 130, 246, 0.35); }
   .sheet-verso .gutter-indicator { right: 0; border-left: 1px dotted rgba(59, 130, 246, 0.35); }
 
-  /* 眉题与页脚自动镜像对齐 */
   .running-header {
-    font-size: 8.5pt;
-    color: #71717a;
-    letter-spacing: 1px;
-    padding-bottom: 4mm;
-    border-bottom: 0.25mm solid #e4e4e7;
+    font-size: 8pt;
+    color: var(--ink-muted);
+    letter-spacing: 1.2px;
+    padding-bottom: 3.5mm;
+    border-bottom: 0.25mm solid var(--rule-color);
     display: flex;
     justify-content: space-between;
+    text-transform: uppercase;
+    flex-shrink: 0;
   }
-
   .sheet-recto .running-header { flex-direction: row; }
   .sheet-verso .running-header { flex-direction: row-reverse; }
 
-  .page-body-demo {
-    flex: 1;
-    padding: 8mm 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
   .running-footer {
     font-size: 8.5pt;
-    color: #52525b;
+    color: var(--ink-muted);
     padding-top: 3mm;
+    border-top: 0.25mm solid var(--rule-color);
     display: flex;
+    justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
   }
+  .sheet-recto .running-footer { flex-direction: row; }
+  .sheet-verso .running-footer { flex-direction: row-reverse; }
 
-  /* 页码永远靠外侧切口对齐 */
-  .sheet-recto .running-footer { justify-content: flex-end; }
-  .sheet-verso .running-footer { justify-content: flex-start; }
-
-  /* 示例内容排版样式 */
-  .demo-kicker {
-    font-size: 9pt;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: #71717a;
-    margin-bottom: 4mm;
+  /* ================= 段落级排版样式 ================= */
+  .rich-paragraphs {
+    text-align: justify;
+    text-justify: inter-ideograph;
   }
-  .demo-title {
-    font-size: 24pt;
+  .rich-paragraphs p {
+    margin-bottom: 2.8mm;
+  }
+  .rich-paragraphs p:last-child {
+    margin-bottom: 0;
+  }
+  .rich-paragraphs .bullet-line {
+    padding-left: 3.5mm;
+    position: relative;
+  }
+  .rich-paragraphs .bullet-line::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--theme-accent);
     font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.5px;
-    margin-bottom: 6mm;
-    color: #09090b;
   }
-  .demo-lead {
-    font-size: 11pt;
-    line-height: 1.75;
-    color: #3f3f46;
+
+  /* ================= 图像容器与本地图片渲染 ================= */
+  .layout-slot {
+    flex: 1;
+    min-height: 0;
+    padding: 6mm 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .img-frame {
+    background-color: var(--placeholder-bg);
+    border: 0.25mm solid var(--rule-color);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    font-size: 8.5pt;
+    letter-spacing: 0.5px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: outline 0.15s;
+    padding: 4mm;
+  }
+
+  .img-frame:hover, .img-frame.drag-hover {
+    outline: 2px solid var(--accent);
+  }
+
+  .img-frame.has-img {
+    border: none;
+    background-color: transparent;
+    padding: 0;
+  }
+
+  .img-frame:not(.has-img)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to top right, transparent calc(50% - 0.3px), var(--rule-color), transparent calc(50% + 0.3px)),
+                      linear-gradient(to bottom right, transparent calc(50% - 0.3px), var(--rule-color), transparent calc(50% + 0.3px));
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .img-frame .placeholder-label {
+    background: var(--paper-bg);
+    padding: 2.5mm 4mm;
+    border: 0.25mm solid var(--rule-color);
+    z-index: 1;
+    font-size: 7.5pt;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.5;
     max-width: 90%;
   }
 
-  /* ================= 打印 / 导出 PDF 专有样式（防亚像素空白页溢出） ================= */
+  .img-frame .placeholder-label strong {
+    display: block;
+    color: var(--theme-accent);
+    font-size: 8pt;
+    margin-bottom: 1mm;
+  }
+
+  .img-frame img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* 版式 1：封面 */
+  .tpl-cover {
+    justify-content: space-between;
+    padding: 4mm 0 2mm;
+  }
+  .tpl-cover .cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-top: 0.6mm solid var(--ink-primary);
+    padding-top: 4mm;
+  }
+  .tpl-cover .cover-kicker {
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--theme-accent);
+    text-transform: uppercase;
+  }
+  .tpl-cover .cover-title {
+    font-family: var(--font-display);
+    font-size: 32pt;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.5px;
+    margin: 5mm 0 4mm;
+    color: var(--ink-primary);
+  }
+  .tpl-cover .cover-sub {
+    font-size: 11pt;
+    color: var(--ink-secondary);
+    line-height: 1.6;
+    max-width: 85%;
+  }
+  .tpl-cover .cover-hero {
+    flex: 1;
+    min-height: 55mm;
+    margin-top: 8mm;
+  }
+
+  /* 版式 2：章节/目录页 */
+  .tpl-chapter {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 8mm;
+    align-items: end;
+    padding-bottom: 6mm;
+  }
+  .tpl-chapter .chap-num {
+    font-family: var(--font-display);
+    font-size: 54pt;
+    font-weight: 300;
+    line-height: 0.9;
+    color: var(--theme-accent);
+    border-bottom: 0.4mm solid var(--ink-primary);
+    padding-bottom: 4mm;
+  }
+  .tpl-chapter .chap-kicker {
+    font-size: 8.5pt;
+    letter-spacing: 2px;
+    color: var(--ink-muted);
+    margin-bottom: 3mm;
+    text-transform: uppercase;
+  }
+  .tpl-chapter .chap-title {
+    font-family: var(--font-display);
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 5mm;
+  }
+  .tpl-chapter .chap-body {
+    font-family: var(--font-body);
+    font-size: 10pt;
+    line-height: 1.75;
+    color: var(--ink-secondary);
+  }
+
+  /* 版式 3：左右图文对开 */
+  .tpl-split {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 7mm;
+    align-items: stretch;
+  }
+  .sheet-verso .tpl-split .split-visual { order: 2; }
+  .sheet-verso .tpl-split .split-text { order: 1; }
+  .tpl-split .split-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2mm 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .tpl-split .js-text-flow {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 3mm;
+  }
+  .tpl-split .split-kicker {
+    font-size: 8pt;
+    letter-spacing: 1.5px;
+    color: var(--theme-accent);
+    font-weight: 600;
+    margin-bottom: 3mm;
+    text-transform: uppercase;
+  }
+  .tpl-split .split-title {
+    font-family: var(--font-display);
+    font-size: 17pt;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 4mm;
+  }
+  .tpl-split .split-body {
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+  }
+  .tpl-split .spec-box {
+    border-top: 0.25mm solid var(--rule-color);
+    padding-top: 3mm;
+    font-size: 8pt;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    flex-shrink: 0;
+  }
+
+  /* 版式 4：双图全案对比 */
+  .tpl-dual {
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+  }
+  .tpl-dual .dual-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 0.25mm solid var(--rule-color);
+    padding-bottom: 3mm;
+    flex-shrink: 0;
+  }
+  .tpl-dual .dual-title {
+    font-family: var(--font-display);
+    font-size: 15pt;
+    font-weight: 700;
+  }
+  .tpl-dual .dual-kicker {
+    font-size: 8pt;
+    color: var(--theme-accent);
+    letter-spacing: 1.5px;
+  }
+  .tpl-dual .dual-grid {
+    flex: 1;
+    min-height: 55mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5mm;
+  }
+  .tpl-dual .dual-caption {
+    font-family: var(--font-body);
+    font-size: 9pt;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+    columns: 2;
+    column-gap: 6mm;
+    flex-shrink: 0;
+  }
+
+  /* 版式 5：跨出血满版大图 */
+  .bleed-hero-layer {
+    position: absolute;
+    inset: 0;
+    background-color: #27272a;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.75);
+    font-size: 10pt;
+    letter-spacing: 1.5px;
+    overflow: hidden;
+    text-align: center;
+    padding: 10mm;
+  }
+  .bleed-hero-layer img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .is-fullbleed .running-header,
+  .is-fullbleed .running-footer {
+    color: rgba(255,255,255,0.9);
+    border-color: rgba(255,255,255,0.35);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+  .tpl-fullbleed {
+    justify-content: flex-end;
+    padding-bottom: 4mm;
+    cursor: pointer;
+  }
+  .tpl-fullbleed .hero-card {
+    background: rgba(9, 9, 11, 0.78);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    padding: 6mm 7mm;
+    max-width: 72%;
+    border-left: 1mm solid var(--theme-accent);
+    cursor: default;
+  }
+  .tpl-fullbleed .hero-kicker {
+    font-size: 8pt;
+    letter-spacing: 2px;
+    color: #a1a1aa;
+    margin-bottom: 2mm;
+    text-transform: uppercase;
+  }
+  .tpl-fullbleed .hero-title {
+    font-family: var(--font-display);
+    font-size: 18pt;
+    font-weight: 700;
+    margin-bottom: 2.5mm;
+  }
+  .tpl-fullbleed .hero-body {
+    font-size: 9.5pt;
+    line-height: 1.6;
+    color: #e4e4e7;
+  }
+
+  /* ================= 打印 / 导出 PDF 专有样式 ================= */
   @media print {
-    body {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
       background: none;
       height: auto;
       overflow: visible;
       display: block;
+      margin: 0;
+      padding: 0;
     }
-    .sidebar, .zoom-bar, .page-meta-tag, .gutter-indicator {
+    .sidebar, .zoom-bar, .page-meta-tag, .gutter-indicator, .overflow-badge {
       display: none !important;
     }
     .workspace {
@@ -480,6 +1067,8 @@
       padding: 0;
       height: calc(var(--page-h) + var(--bleed) * 2 - 0.1mm);
       overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
       page-break-after: always;
       break-after: page;
     }
@@ -488,7 +1077,7 @@
       break-after: auto;
     }
     .bleed-box {
-      box-shadow: none;
+      box-shadow: none !important;
       margin: 0;
     }
     .trim-box, .type-area {
@@ -505,95 +1094,221 @@
 </head>
 <body>
 
+  <input type="file" id="singleImgPicker" accept="image/*" style="display:none;">
+  <input type="file" id="batchImgPicker" accept="image/*" multiple style="display:none;">
+  <input type="file" id="projectJsonPicker" accept=".json" style="display:none;">
+
   <!-- 左侧控制台 -->
   <aside class="sidebar">
     <div class="sidebar-header">
-      <h1>ALBUM STUDIO <span class="badge">V1.1 · 已审校</span></h1>
+      <h1>ALBUM STUDIO <span class="badge">FULL · V3.2</span></h1>
+    </div>
+
+    <div class="tab-nav">
+      <button type="button" class="tab-btn active" data-tab="tab-page">单页图文与焦点</button>
+      <button type="button" class="tab-btn" data-tab="tab-global">全局规格与主题</button>
+      <button type="button" class="tab-btn" data-tab="tab-ai">AI 灌入与工程</button>
     </div>
 
     <div class="sidebar-content">
-      <!-- 1. 纸张与方向 -->
-      <div class="control-group">
-        <div class="group-title">1. 物理规格与开本</div>
-        <div class="grid-2">
+      <!-- 面板 A：当前页版式、文案与本地图片映射 -->
+      <div class="tab-pane active" id="tab-page">
+        <div class="control-group">
+          <div class="group-title">
+            <span>正在编辑：<strong id="editingPageIndicator" style="color:#60a5fa;">第 01 页</strong></span>
+            <span>点击图框或拖拽换图</span>
+          </div>
           <label>
-            成品尺寸
-            <select id="paperSize">
-              <option value="A4">A4 (210×297mm)</option>
-              <option value="A3">A3 (297×420mm)</option>
-              <option value="SQ210">方版 (210×210mm)</option>
-              <option value="B5">B5 (176×250mm)</option>
-            </select>
-          </label>
-          <label>
-            版面方向
-            <select id="orientation">
-              <option value="portrait">竖版 (Portrait)</option>
-              <option value="landscape">横版 (Landscape)</option>
+            单页版式骨架 (Grid Template)
+            <select id="pageTemplate">
+              <option value="cover">01 · 封面版式 (Cover Hero)</option>
+              <option value="chapter">02 · 篇章大字号目录 (Chapter)</option>
+              <option value="split">03 · 左右图文对开 (Split 50/50)</option>
+              <option value="dual">04 · 双图全案对比 (Dual Gallery)</option>
+              <option value="fullbleed">05 · 跨出血满版大图 (Full-Bleed)</option>
             </select>
           </label>
         </div>
-      </div>
 
-      <!-- 2. 双面排版模式 -->
-      <div class="control-group">
-        <div class="group-title">2. 双面装订镜像模式</div>
-        <div class="btn-toggle-group" id="bindingModeGroup">
-          <button type="button" class="btn-toggle active" data-mode="facing">双面对开镜像 (奇右/偶左)</button>
-          <button type="button" class="btn-toggle" data-mode="single">单面等距</button>
-        </div>
-        <div class="info-box" id="bindingHint">
-          <strong>双面镜像已启用：</strong>奇数页（右页）左侧为订口，偶数页（左页）右侧为订口，页码自动靠外侧切口对齐。
-        </div>
-      </div>
+        <!-- 动态生成的当前页图像焦点与配图标签控制区 -->
+        <div class="control-group" id="imageControlsContainer"></div>
 
-      <!-- 3. 毫米级版心边距 -->
-      <div class="control-group">
-        <div class="group-title">3. 版心安全边距 (mm)</div>
-        <div class="grid-2">
-          <label>
-            天头 (Top)
-            <input type="number" id="mTop" value="18" min="0" max="100" step="1">
-          </label>
-          <label>
-            地脚 (Bottom)
-            <input type="number" id="mBottom" value="20" min="0" max="100" step="1">
-          </label>
-          <label>
-            <span id="labelInside">内侧订口 (Inside)</span>
-            <input type="number" id="mInside" value="24" min="0" max="100" step="1">
-          </label>
-          <label>
-            <span id="labelOutside">外侧切口 (Outside)</span>
-            <input type="number" id="mOutside" value="14" min="0" max="100" step="1">
-          </label>
+        <!-- 批量本地图库抽屉 -->
+        <div class="control-group">
+          <div class="group-title">
+            <span>本地项目图库 (<span id="assetCount">0</span>)</span>
+            <span style="font-size:10px; color:#60a5fa;">支持编号自动配图</span>
+          </div>
+          <div class="asset-dropzone" id="assetDropzone">
+            + 点击批量导入本地效果图/实景图，或将图片拖至此处
+          </div>
+          <button type="button" class="btn-accent-outline" id="btnAutoMatchAssets" style="display:none;">
+            ⚡ 一键按文件名编号/标签自动配图
+          </button>
+          <div class="asset-grid" id="assetGrid"></div>
         </div>
-        <div class="warn-box" id="marginWarn"></div>
-      </div>
 
-      <!-- 4. 印前与辅助线 -->
-      <div class="control-group">
-        <div class="group-title">4. 印前出血与参考线</div>
-        <label>
-          四边出血位 Bleed (mm)
-          <input type="number" id="bleedSize" value="3" min="0" max="10" step="0.5">
-        </label>
-        <div class="switch-row">
-          <span>导出时保留四角裁切线</span>
-          <input type="checkbox" id="toggleCrop" checked>
+        <div class="control-group">
+          <div class="group-title">页面文案与参数（支持回车分段与 - 列表）</div>
+          <label>
+            眉标 / 章节编号
+            <input type="text" id="editKicker">
+          </label>
+          <label>
+            主标题
+            <input type="text" id="editTitle">
+          </label>
+          <label>
+            正文内容（换行自动生成独立段落间距）
+            <textarea id="editBody"></textarea>
+          </label>
+          <label>
+            底部技术参数 / 图注
+            <input type="text" id="editMeta">
+          </label>
         </div>
-        <div class="switch-row">
-          <span>显示版心/订口辅助线 (仅屏幕)</span>
-          <input type="checkbox" id="toggleGuides" checked>
+
+        <div class="control-group">
+          <div class="grid-2">
+            <button type="button" class="btn-secondary" id="btnMoveUp">↑ 上移此页</button>
+            <button type="button" class="btn-secondary" id="btnMoveDown">↓ 下移此页</button>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn-secondary" id="btnAddPage">+ 末尾添加新页</button>
+            <button type="button" class="btn-secondary" id="btnDeleteCurrent">删除当前选中页</button>
+          </div>
         </div>
       </div>
 
-      <!-- 5. 页面管理 -->
-      <div class="control-group">
-        <div class="group-title">5. 测试页面控制</div>
-        <div class="grid-2">
-          <button type="button" class="btn-secondary" id="btnAddPage">+ 增加一页</button>
-          <button type="button" class="btn-secondary" id="btnRemovePage">- 删减尾页</button>
+      <!-- 面板 B：全局规格与审美主题 -->
+      <div class="tab-pane" id="tab-global">
+        <div class="control-group">
+          <div class="group-title">1. 视觉审美基因 (Theme)</div>
+          <div class="theme-cards" id="themeSelector">
+            <div class="theme-card active" data-theme="swiss">
+              <div class="theme-card-info">
+                <strong>瑞士国际主义网格 (Swiss Grid)</strong>
+                <span>0.25mm极细分割线 · 现代无衬线 · 商业/展陈提案</span>
+              </div>
+              <div class="theme-swatches">
+                <span class="swatch" style="background:#ffffff"></span>
+                <span class="swatch" style="background:#09090b"></span>
+                <span class="swatch" style="background:#e11d48"></span>
+              </div>
+            </div>
+
+            <div class="theme-card" data-theme="spatial">
+              <div class="theme-card-info">
+                <strong>空间与建筑作品集 (Spatial)</strong>
+                <span>温润美术纸底色 · 建筑铭牌参数 · 空间全案集</span>
+              </div>
+              <div class="theme-swatches">
+                <span class="swatch" style="background:#faf9f6"></span>
+                <span class="swatch" style="background:#1c1917"></span>
+                <span class="swatch" style="background:#b45309"></span>
+              </div>
+            </div>
+
+            <div class="theme-card" data-theme="oriental">
+              <div class="theme-card-info">
+                <strong>新中式东方雅集 (Oriental)</strong>
+                <span>宣纸暖调 · 宋刻衬线标题 · 朱砂印章点缀</span>
+              </div>
+              <div class="theme-swatches">
+                <span class="swatch" style="background:#f7f4ed"></span>
+                <span class="swatch" style="background:#1f1d1a"></span>
+                <span class="swatch" style="background:#9f2b23"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">2. 物理规格与开本</div>
+          <div class="grid-2">
+            <label>
+              成品尺寸
+              <select id="paperSize">
+                <option value="A4">A4 (210×297mm)</option>
+                <option value="A3">A3 (297×420mm)</option>
+                <option value="SQ210">方版 (210×210mm)</option>
+                <option value="B5">B5 (176×250mm)</option>
+              </select>
+            </label>
+            <label>
+              版面方向
+              <select id="orientation">
+                <option value="portrait">竖版 (Portrait)</option>
+                <option value="landscape">横版 (Landscape)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">3. 双面装订镜像模式</div>
+          <div class="btn-toggle-group" id="bindingModeGroup">
+            <button type="button" class="btn-toggle active" data-mode="facing">双面对开镜像 (奇右/偶左)</button>
+            <button type="button" class="btn-toggle" data-mode="single">单面等距</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">4. 版心安全边距 (mm)</div>
+          <div class="grid-2">
+            <label>天头 (Top)<input type="number" id="mTop" value="18" min="0" max="100"></label>
+            <label>地脚 (Bottom)<input type="number" id="mBottom" value="20" min="0" max="100"></label>
+            <label><span id="labelInside">内侧订口 (Inside)</span><input type="number" id="mInside" value="24" min="0" max="100"></label>
+            <label><span id="labelOutside">外侧切口 (Outside)</span><input type="number" id="mOutside" value="14" min="0" max="100"></label>
+          </div>
+          <div class="warn-box" id="marginWarn"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-title">5. 印前出血与辅助线</div>
+          <label>
+            四边出血位 Bleed (mm)
+            <input type="number" id="bleedSize" value="3" min="0" max="10" step="0.5">
+          </label>
+          <div class="switch-row">
+            <span>导出时保留四角裁切线</span>
+            <input type="checkbox" id="toggleCrop" checked>
+          </div>
+          <div class="switch-row">
+            <span>显示版心/订口辅助线 (仅屏幕)</span>
+            <input type="checkbox" id="toggleGuides" checked>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板 C：AI 自动化批量灌入与工程存档 -->
+      <div class="tab-pane" id="tab-ai">
+        <div class="control-group">
+          <div class="group-title">1. AI 自动化批量生成整本画册</div>
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.5;">
+            复制下方指令发给 AI（附上你的项目简介与图片文件名列表），AI 会自动实现<strong>文图槽位一一对应</strong>，粘贴 JSON 即可一键生成。
+          </p>
+          <button type="button" class="btn-secondary" id="btnCopyPrompt">复制 AI 排版专用 Prompt 指令</button>
+          <textarea id="aiJsonInput" style="min-height:145px; font-family:monospace; font-size:11.5px;" placeholder='在此粘贴 AI 输出的 JSON 数组，例如：
+[
+  {
+    "template": "split",
+    "kicker": "CASE 01 · SPATIAL",
+    "title": "主展厅空间叙事",
+    "body": "第一段说明...\n第二段说明...",
+    "meta": "地点：苏州 · 面积：500㎡",
+    "imageHints": ["03_展厅主视角.jpg"]
+  }
+]'></textarea>
+          <button type="button" class="btn-primary" id="btnImportAiJson">解析并生成整本画册</button>
+        </div>
+
+        <div class="control-group" style="border-top:1px solid var(--border-color); padding-top:14px;">
+          <div class="group-title">2. 工程配置文件备份 (.json)</div>
+          <div class="grid-2">
+            <button type="button" class="btn-secondary" id="btnExportProject">导出工程文件</button>
+            <button type="button" class="btn-secondary" id="btnImportProject">载入工程文件</button>
+          </div>
         </div>
       </div>
     </div>
@@ -604,20 +1319,17 @@
   </aside>
 
   <!-- 右侧单页垂直画布 -->
-  <main class="workspace" id="workspace">
-    <!-- 页面由 JS 动态渲染 -->
-  </main>
+  <main class="workspace" id="workspace"></main>
 
   <!-- 悬浮缩放条 -->
   <div class="zoom-bar">
     <button type="button" id="zoomOut" title="缩小">−</button>
-    <span id="zoomLabel">75%</span>
+    <span id="zoomLabel">72%</span>
     <button type="button" id="zoomIn" title="放大">+</button>
     <button type="button" id="zoomReset" style="font-size:11px; color:#a1a1aa; margin-left:4px;">重置</button>
   </div>
 
 <script>
-  // 预设纸张物理尺寸 (mm)
   const PAPER_SIZES = {
     A4: { w: 210, h: 297 },
     A3: { w: 297, h: 420 },
@@ -625,11 +1337,31 @@
     B5: { w: 176, h: 250 }
   };
 
-  // 状态管理
+  function createDefaultImageSlot(hint = '') {
+    return { url: '', fit: 'cover', posX: 50, posY: 50, hint };
+  }
+
+  function normalizePage(page, idx = 0) {
+    const validTemplates = ['cover', 'chapter', 'split', 'dual', 'fullbleed'];
+    const rawImages = Array.isArray(page?.images) ? page.images : [];
+    return {
+      template: validTemplates.includes(page?.template) ? page.template : 'split',
+      kicker: page?.kicker ?? `PAGE ${String(idx + 1).padStart(2, '0')}`,
+      title: page?.title ?? '未命名标题',
+      body: page?.body ?? '',
+      meta: page?.meta ?? '',
+      images: [
+        { ...createDefaultImageSlot(), ...(rawImages[0] || {}) },
+        { ...createDefaultImageSlot(), ...(rawImages[1] || {}) }
+      ]
+    };
+  }
+
   const state = {
+    theme: 'swiss',
     size: 'A4',
     orientation: 'portrait',
-    bindingMode: 'facing', // 'facing' | 'single'
+    bindingMode: 'facing',
     mTop: 18,
     mBottom: 20,
     mInside: 24,
@@ -637,27 +1369,50 @@
     bleed: 3,
     showCrop: true,
     showGuides: true,
-    zoom: 0.75,
+    zoom: 0.72,
+    selectedPageIndex: 0,
+    activeSlotTarget: { pageIndex: 0, slotIndex: 0 },
+    assets: [], // { name, url }
     pages: [
       {
-        kicker: 'P01 · 右页 (RECTO)',
-        title: '双面对开镜像排版规范验证',
-        lead: '当前为第 1 页（奇数右页）。左侧斜线区域为装订订口（Inside），留白较宽；右侧为外侧切口（Outside），页码自动靠右下角对齐。'
+        template: 'cover',
+        kicker: 'PORTFOLIO & SPATIAL DESIGN · 2026',
+        title: '空间叙事与\n展陈秩序重构',
+        body: '以建筑级尺度推演商业展陈与品牌文化场域，在光影、材质与留白之间建立克制而持久的视觉张力。',
+        meta: '全案策展 · 空间视觉 · 品牌识别系统',
+        images: [createDefaultImageSlot('01_封面主视觉渲染图'), createDefaultImageSlot()]
       },
       {
-        kicker: 'P02 · 左页 (VERSO)',
-        title: '对称结构与装订吃口保护',
-        lead: '当前为第 2 页（偶数左页）。订口自动镜像切换至右侧，确保双面印刷骑马钉或胶装成册后，左右跨页的视觉重心完全平衡，且页码位于左下外侧。'
+        template: 'chapter',
+        kicker: 'CHAPTER 01 · 序言与方法论',
+        title: '从平面网格到三维场域的转译',
+        body: '好的画册排版与空间设计同源：先建立严谨的模数与动线秩序，再让核心视觉在恰当的留白中呼吸。\n- 奇数右页左侧保留 24mm 装订订口，防止画面陷进书脊。\n- 偶数左页自动镜像翻转，确保跨页翻阅时的视觉重心完全平衡。',
+        meta: '01',
+        images: [createDefaultImageSlot(), createDefaultImageSlot()]
       },
       {
-        kicker: 'P03 · 右页 (RECTO)',
-        title: '无缝衔接 Adobe Illustrator',
-        lead: '导出 PDF 时选择“另存为 PDF”，缩放保持 100%、无额外页边距，生成的 PDF 带有精确出血与最高层级裁切线，可直接拖入 Illustrator 精修。'
+        template: 'split',
+        kicker: 'CASE 01 · 文化展厅全案',
+        title: '姑苏当代非遗艺术馆空间陈列',
+        body: '提取传统园林框景与漏窗意象，采用素混凝土与暖调胡桃木构建展陈动线。\n光线经过漫反射顶棚均匀洒落，使展品成为空间唯一的视觉焦点。',
+        meta: '项目地点：苏州姑苏区  |  建筑面积：620㎡  |  竣工年份：2026',
+        images: [createDefaultImageSlot('03_主展厅入口透视'), createDefaultImageSlot()]
       },
       {
-        kicker: 'P04 · 左页 (VERSO)',
-        title: '多规格画册自由切换',
-        lead: '支持 A4、A3、方版 210×210mm 与 B5 及横竖版切换，调参时通过 CSS 变量无闪烁实时更新，保持当前滚动条位置不变。'
+        template: 'dual',
+        kicker: 'DETAIL & MATERIALITY · 材质与节点对比',
+        title: '自然光影演进与材料肌理对照',
+        body: '左侧展示晨间自然漫射光下的主展厅入口空间比例，右侧呈现夜间重点洗墙照明对粗面石材肌理的雕塑感强化。\n所有节点收口均采用 3mm 极细金属嵌条。',
+        meta: '主材：微水泥 / 阳极氧化铝 / 意大利洞石',
+        images: [createDefaultImageSlot('04A_晨间自然光视角'), createDefaultImageSlot('04B_夜间重点照明细部')]
+      },
+      {
+        template: 'fullbleed',
+        kicker: 'FULL-BLEED SPREAD · 跨出血视觉大片',
+        title: '边界消融：延伸至 3mm 出血线的沉浸视野',
+        body: '当图像直接铺满至外侧裁切出血位时，四角裁切标记依然保持在最高图层，确保印刷分切后不留任何白边瑕疵。',
+        meta: '满版跨出血规范验证',
+        images: [createDefaultImageSlot('05_跨出血全景大片'), createDefaultImageSlot()]
       }
     ]
   };
@@ -667,7 +1422,6 @@
   const dynamicPageRule = document.getElementById('dynamic-page-rule');
   const marginWarn = document.getElementById('marginWarn');
 
-  // 获取当前纸张成品宽高
   function getCurrentDimensions() {
     const base = PAPER_SIZES[state.size];
     let w = base.w;
@@ -677,17 +1431,166 @@
     return { w, h };
   }
 
-  // 仅更新 CSS 变量与文字指标（不破坏 DOM 节点，保持滚动条位置）
+  function escapeHTML(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatRichParagraphs(text) {
+    if (!text) return '';
+    const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    return lines.map(line => {
+      if (line.startsWith('- ') || line.startsWith('• ')) {
+        return `<p class="bullet-line">${escapeHTML(line.slice(2))}</p>`;
+      }
+      return `<p>${escapeHTML(line)}</p>`;
+    }).join('');
+  }
+
+  function renderImgFrameHTML(pageIndex, slotIndex, extraClass, defaultPlaceholder) {
+    const page = state.pages[pageIndex];
+    if (!page.images) page.images = [createDefaultImageSlot(), createDefaultImageSlot()];
+    if (!page.images[slotIndex]) page.images[slotIndex] = createDefaultImageSlot();
+    const slot = page.images[slotIndex];
+
+    const hasImgClass = slot.url ? 'has-img' : '';
+    const hintText = slot.hint ? `<strong>配图建议：${escapeHTML(slot.hint)}</strong>` : '';
+    const innerContent = slot.url
+      ? `<img src="${slot.url}" style="object-fit:${slot.fit}; object-position:${slot.posX}% ${slot.posY}%;">`
+      : `<span class="placeholder-label">${hintText}${defaultPlaceholder}</span>`;
+
+    return `
+      <div class="img-frame ${extraClass} ${hasImgClass}" data-page="${pageIndex}" data-slot="${slotIndex}">
+        ${innerContent}
+      </div>
+    `;
+  }
+
+  function buildTemplateHTML(page, pageIndex) {
+    const pageNum = pageIndex + 1;
+    const safeTitle = escapeHTML(page.title).replace(/\n/g, '<br>');
+    const richBody = formatRichParagraphs(page.body);
+    const safeKicker = escapeHTML(page.kicker);
+    const safeMeta = escapeHTML(page.meta);
+
+    switch (page.template) {
+      case 'cover':
+        return `
+          <div class="layout-slot tpl-cover">
+            <div>
+              <div class="cover-top">
+                <span class="cover-kicker">${safeKicker}</span>
+                <span style="font-size:8.5pt; color:var(--ink-muted);">${safeMeta}</span>
+              </div>
+              <h1 class="cover-title">${safeTitle}</h1>
+              <div class="cover-sub rich-paragraphs">${richBody}</div>
+            </div>
+            ${renderImgFrameHTML(pageIndex, 0, 'cover-hero', '+ 点击或拖拽主视觉大图至此')}
+          </div>
+        `;
+
+      case 'chapter':
+        return `
+          <div class="layout-slot tpl-chapter">
+            <div class="chap-num">${safeMeta || String(pageNum).padStart(2, '0')}</div>
+            <div>
+              <div class="chap-kicker">${safeKicker}</div>
+              <h2 class="chap-title">${safeTitle}</h2>
+              <div class="chap-body rich-paragraphs">${richBody}</div>
+            </div>
+          </div>
+        `;
+
+      case 'dual':
+        return `
+          <div class="layout-slot tpl-dual">
+            <div class="dual-header">
+              <h2 class="dual-title">${safeTitle}</h2>
+              <span class="dual-kicker">${safeKicker}</span>
+            </div>
+            <div class="dual-grid">
+              ${renderImgFrameHTML(pageIndex, 0, '', '+ 点击或拖入图 A')}
+              ${renderImgFrameHTML(pageIndex, 1, '', '+ 点击或拖入图 B')}
+            </div>
+            <div class="dual-caption rich-paragraphs">${richBody}<p style="color:var(--ink-muted); font-size:8pt;">[${safeMeta}]</p></div>
+          </div>
+        `;
+
+      case 'fullbleed':
+        return `
+          <div class="layout-slot tpl-fullbleed" data-fullbleed-trigger="${pageIndex}">
+            <div class="hero-card" data-select-only="${pageIndex}">
+              <div class="hero-kicker">${safeKicker}</div>
+              <h2 class="hero-title">${safeTitle}</h2>
+              <div class="hero-body rich-paragraphs">${richBody}</div>
+            </div>
+          </div>
+        `;
+
+      case 'split':
+      default:
+        return `
+          <div class="layout-slot tpl-split">
+            ${renderImgFrameHTML(pageIndex, 0, 'split-visual', '+ 点击或拖入作品大图')}
+            <div class="split-text">
+              <div class="js-text-flow">
+                <div class="split-kicker">${safeKicker}</div>
+                <h2 class="split-title">${safeTitle}</h2>
+                <div class="split-body rich-paragraphs">${richBody}</div>
+              </div>
+              <div class="spec-box">${safeMeta}</div>
+            </div>
+          </div>
+        `;
+    }
+  }
+
+  function checkPageTextOverflow(wrapper) {
+    requestAnimationFrame(() => {
+      const slot = wrapper.querySelector('.layout-slot');
+      const textFlow = wrapper.querySelector('.js-text-flow');
+      const splitText = wrapper.querySelector('.split-text');
+      let isOverflow = false;
+      if (slot && slot.scrollHeight > slot.clientHeight + 2) isOverflow = true;
+      if (textFlow && textFlow.scrollHeight > textFlow.clientHeight + 2) isOverflow = true;
+      if (splitText && splitText.scrollHeight > splitText.clientHeight + 2) isOverflow = true;
+      wrapper.classList.toggle('has-overflow', isOverflow);
+    });
+  }
+
+  function syncGlobalControlsUI() {
+    document.querySelectorAll('#themeSelector .theme-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.theme === state.theme);
+    });
+    document.querySelectorAll('#bindingModeGroup .btn-toggle').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === state.bindingMode);
+    });
+    const isSingle = state.bindingMode === 'single';
+    document.getElementById('labelInside').textContent = isSingle ? '左边距 (Left)' : '内侧订口 (Inside)';
+    document.getElementById('labelOutside').textContent = isSingle ? '右边距 (Right)' : '外侧切口 (Outside)';
+    document.getElementById('paperSize').value = state.size;
+    document.getElementById('orientation').value = state.orientation;
+    document.getElementById('mTop').value = state.mTop;
+    document.getElementById('mBottom').value = state.mBottom;
+    document.getElementById('mInside').value = state.mInside;
+    document.getElementById('mOutside').value = state.mOutside;
+    document.getElementById('bleedSize').value = state.bleed;
+    document.getElementById('toggleCrop').checked = state.showCrop;
+    document.getElementById('toggleGuides').checked = state.showGuides;
+  }
+
   function syncVisualVariables() {
     const { w, h } = getCurrentDimensions();
     const effectiveOutside = state.bindingMode === 'single' ? state.mInside : state.mOutside;
 
-    // 物理边界合法性校验
     const horizontalMargin = state.mInside + effectiveOutside;
     const verticalMargin = state.mTop + state.mBottom;
     if (horizontalMargin > w - 30 || verticalMargin > h - 30) {
       marginWarn.style.display = 'block';
-      marginWarn.textContent = `警告：当前边距总和过大（版心剩余宽度 ${(w - horizontalMargin).toFixed(0)}mm，高度 ${(h - verticalMargin).toFixed(0)}mm），已自动限制最小版心保护。`;
+      marginWarn.textContent = `警告：边距总和过大（版心剩余 ${(w - horizontalMargin).toFixed(0)}×${(h - verticalMargin).toFixed(0)}mm），已启用最小安全版心保护。`;
     } else {
       marginWarn.style.display = 'none';
     }
@@ -700,6 +1603,7 @@
     const totalW = w + state.bleed * 2;
     const totalH = h + state.bleed * 2;
 
+    root.setAttribute('data-theme', state.theme);
     root.style.setProperty('--page-w', `${w}mm`);
     root.style.setProperty('--page-h', `${h}mm`);
     root.style.setProperty('--bleed', `${state.bleed}mm`);
@@ -713,106 +1617,472 @@
     root.style.setProperty('--zoom-scale', state.zoom);
     root.style.setProperty('--scale-offset-y', `${(totalH * (state.zoom - 1)).toFixed(2)}mm`);
 
-    // 动态注入打印物理纸张大小
     dynamicPageRule.textContent = `@page { size: ${totalW}mm ${totalH}mm; margin: 0; }`;
 
-    // 局部更新每页元数据与奇偶 class
     const wrappers = workspace.querySelectorAll('.sheet-wrapper');
     wrappers.forEach((wrapper, index) => {
       const pageNum = index + 1;
       const isRecto = state.bindingMode === 'single' ? true : (pageNum % 2 === 1);
       wrapper.classList.toggle('sheet-recto', isRecto);
       wrapper.classList.toggle('sheet-verso', !isRecto);
+      wrapper.classList.toggle('selected', index === state.selectedPageIndex);
 
       const sideLabel = state.bindingMode === 'single'
         ? '单面模式'
-        : (isRecto ? '奇数页 · 右页 (订口在左)' : '偶数页 · 左页 (订口在右)');
+        : (isRecto ? '奇数右页 (订口在左)' : '偶数左页 (订口在右)');
 
       const specSpan = wrapper.querySelector('.js-spec-text');
       const sideSpan = wrapper.querySelector('.js-side-text');
       const gutterDiv = wrapper.querySelector('.gutter-indicator');
 
-      if (specSpan) specSpan.textContent = `成品: ${w}×${h}mm (含出血 ${totalW}×${totalH}mm)`;
+      if (specSpan) specSpan.textContent = `${w}×${h}mm (出血 ${totalW}×${totalH}mm)`;
       if (sideSpan) sideSpan.textContent = sideLabel;
       if (gutterDiv) gutterDiv.textContent = `订口 GUTTER (${safeInside}mm)`;
+      checkPageTextOverflow(wrapper);
     });
   }
 
-  // 结构化渲染页面 DOM（仅初始化及增删页时调用）
-  function renderPagesDOM() {
+  function updateSinglePageContent(index) {
+    const wrapper = workspace.querySelectorAll('.sheet-wrapper')[index];
+    if (!wrapper) return;
+    const page = state.pages[index];
+    const isFullBleed = page.template === 'fullbleed';
+
+    const bleedBox = wrapper.querySelector('.bleed-box');
+    bleedBox.classList.toggle('is-fullbleed', isFullBleed);
+
+    let heroLayer = bleedBox.querySelector('.bleed-hero-layer');
+    if (isFullBleed) {
+      if (!heroLayer) {
+        heroLayer = document.createElement('div');
+        heroLayer.className = 'bleed-hero-layer';
+        bleedBox.insertBefore(heroLayer, bleedBox.firstChild);
+      }
+      const slot0 = page.images[0] || createDefaultImageSlot();
+      const hintStr = slot0.hint ? ` [配图建议：${escapeHTML(slot0.hint)}]` : '';
+      heroLayer.innerHTML = slot0.url
+        ? `<img src="${slot0.url}" style="object-fit:${slot0.fit}; object-position:${slot0.posX}% ${slot0.posY}%;">`
+        : `+ 点击空白区或拖入跨出血全幅大图${hintStr}`;
+    } else if (heroLayer) {
+      heroLayer.remove();
+    }
+
+    const slotContainer = wrapper.querySelector('.js-layout-container');
+    if (slotContainer) {
+      slotContainer.innerHTML = buildTemplateHTML(page, index);
+      bindFrameInteractions(wrapper, index);
+    }
+    checkPageTextOverflow(wrapper);
+  }
+
+  function bindFrameInteractions(wrapper, pageIndex) {
+    wrapper.querySelectorAll('.img-frame').forEach(frame => {
+      const slotIndex = parseInt(frame.dataset.slot, 10);
+
+      frame.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectPage(pageIndex);
+        state.activeSlotTarget = { pageIndex, slotIndex };
+        document.getElementById('singleImgPicker').click();
+      });
+
+      frame.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        frame.classList.add('drag-hover');
+      });
+
+      frame.addEventListener('dragleave', () => {
+        frame.classList.remove('drag-hover');
+      });
+
+      frame.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        frame.classList.remove('drag-hover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          assignImageFileToSlot(pageIndex, slotIndex, file);
+        }
+      });
+    });
+
+    const heroCard = wrapper.querySelector('[data-select-only]');
+    if (heroCard) {
+      heroCard.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectPage(pageIndex);
+      });
+    }
+
+    const fbTrigger = wrapper.querySelector('[data-fullbleed-trigger]');
+    if (fbTrigger) {
+      fbTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectPage(pageIndex);
+        state.activeSlotTarget = { pageIndex, slotIndex: 0 };
+        document.getElementById('singleImgPicker').click();
+      });
+
+      fbTrigger.addEventListener('dragover', (e) => e.preventDefault());
+      fbTrigger.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          assignImageFileToSlot(pageIndex, 0, file);
+        }
+      });
+    }
+  }
+
+  // 图库去重入库辅助函数
+  function upsertAsset(file, prepend = false) {
+    const url = URL.createObjectURL(file);
+    const existingIdx = state.assets.findIndex(a => a.name === file.name);
+    if (existingIdx !== -1) {
+      URL.revokeObjectURL(state.assets[existingIdx].url);
+      state.assets[existingIdx].url = url;
+    } else {
+      const item = { name: file.name, url };
+      if (prepend) state.assets.unshift(item);
+      else state.assets.push(item);
+    }
+    return url;
+  }
+
+  function assignImageFileToSlot(pageIndex, slotIndex, file) {
+    const url = upsertAsset(file, true);
+    renderAssetGrid();
+    setSlotImageUrl(pageIndex, slotIndex, url);
+  }
+
+  function setSlotImageUrl(pageIndex, slotIndex, url) {
+    const page = state.pages[pageIndex];
+    if (!page.images[slotIndex]) page.images[slotIndex] = createDefaultImageSlot();
+    page.images[slotIndex].url = url;
+    updateSinglePageContent(pageIndex);
+    if (pageIndex === state.selectedPageIndex) {
+      renderImageControls();
+    }
+  }
+
+  function renderPagesDOM(scrollToSelected = false) {
     workspace.innerHTML = '';
 
-    state.pages.forEach((pageData, index) => {
+    state.pages.forEach((page, index) => {
       const pageNum = index + 1;
+      const isFullBleed = page.template === 'fullbleed';
+      const slot0 = (page.images && page.images[0]) ? page.images[0] : createDefaultImageSlot();
+      const hintStr = slot0.hint ? ` [配图建议：${escapeHTML(slot0.hint)}]` : '';
       const wrapper = document.createElement('div');
       wrapper.className = 'sheet-wrapper sheet-recto';
 
       wrapper.innerHTML = `
         <div class="page-meta-tag">
-          <span>第 ${String(pageNum).padStart(2, '0')} 页</span>
+          <span><strong>P${String(pageNum).padStart(2, '0')}</strong></span>
           <span>|</span>
           <span class="js-spec-text"></span>
           <span>|</span>
           <span class="js-side-text"></span>
         </div>
-        <div class="bleed-box">
+        <div class="bleed-box ${isFullBleed ? 'is-fullbleed' : ''}">
+          ${isFullBleed ? `<div class="bleed-hero-layer">${slot0.url ? `<img src="${slot0.url}" style="object-fit:${slot0.fit}; object-position:${slot0.posX}% ${slot0.posY}%;">` : `+ 点击空白区或拖入跨出血全幅大图${hintStr}`}</div>` : ''}
           <div class="crop-mark crop-tl"></div>
           <div class="crop-mark crop-tr"></div>
           <div class="crop-mark crop-bl"></div>
           <div class="crop-mark crop-br"></div>
 
           <div class="trim-box">
+            <div class="overflow-badge">+ 文本溢出</div>
             <div class="gutter-indicator"></div>
             <div class="type-area">
               <div class="running-header">
-                <span>BRAND & SPATIAL PORTFOLIO</span>
+                <span>ALBUM STUDIO · ARCHIVE</span>
                 <span>2026 EDITION</span>
               </div>
 
-              <div class="page-body-demo">
-                <div class="demo-kicker">${pageData.kicker}</div>
-                <div class="demo-title">${pageData.title}</div>
-                <div class="demo-lead">${pageData.lead}</div>
+              <div class="js-layout-container" style="flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
+                ${buildTemplateHTML(page, index)}
               </div>
 
               <div class="running-footer">
-                <span>${String(pageNum).padStart(2, '0')}</span>
+                <span>PAGE ${String(pageNum).padStart(2, '0')}</span>
+                <span>DESIGN & CURATION</span>
               </div>
             </div>
           </div>
         </div>
       `;
 
+      wrapper.addEventListener('click', () => {
+        selectPage(index);
+      });
+
+      bindFrameInteractions(wrapper, index);
       workspace.appendChild(wrapper);
     });
 
     syncVisualVariables();
+    syncEditorForm();
+
+    if (scrollToSelected) {
+      const target = workspace.querySelectorAll('.sheet-wrapper')[state.selectedPageIndex];
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
-  // 事件绑定
-  document.getElementById('paperSize').addEventListener('change', (e) => {
-    state.size = e.target.value;
+  function selectPage(index) {
+    state.selectedPageIndex = Math.max(0, Math.min(index, state.pages.length - 1));
     syncVisualVariables();
+    syncEditorForm();
+  }
+
+  function renderImageControls() {
+    const container = document.getElementById('imageControlsContainer');
+    const page = state.pages[state.selectedPageIndex];
+    if (!page || page.template === 'chapter') {
+      container.innerHTML = '';
+      return;
+    }
+
+    const slotCount = page.template === 'dual' ? 2 : 1;
+    let html = `<div class="group-title">图像槽位、配图标签与焦点裁剪</div>`;
+
+    for (let i = 0; i < slotCount; i++) {
+      const slot = page.images[i] || createDefaultImageSlot();
+      const labelName = slotCount === 2 ? (i === 0 ? '左图 (图 A)' : '右图 (图 B)') : '主图框';
+      html += `
+        <div class="slot-control-card">
+          <div class="slot-control-header">
+            <span>${labelName}</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="triggerSlotUpload(${i})">选图</button>
+              ${slot.url ? `<button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px; color:#fca5a5;" onclick="clearSlotImage(${i})">清除</button>` : ''}
+            </div>
+          </div>
+          <div class="slider-row">
+            <span>配图标签</span>
+            <input type="text" style="padding:3px 6px; font-size:11px; grid-column: span 2;" placeholder="如 03_展厅主视角" value="${escapeHTML(slot.hint || '')}" oninput="updateSlotProp(${i}, 'hint', this.value, this)">
+          </div>
+          <div class="slider-row">
+            <span>适配方式</span>
+            <select style="padding:3px 6px; font-size:11px;" onchange="updateSlotProp(${i}, 'fit', this.value, this)">
+              <option value="cover" ${slot.fit === 'cover' ? 'selected' : ''}>满框裁切 (Cover)</option>
+              <option value="contain" ${slot.fit === 'contain' ? 'selected' : ''}>完整展示 (Contain)</option>
+            </select>
+            <span></span>
+          </div>
+          <div class="slider-row">
+            <span>水平焦点</span>
+            <input type="range" min="0" max="100" value="${slot.posX}" oninput="updateSlotProp(${i}, 'posX', this.value, this)">
+            <span id="slot-${i}-posX-val">${slot.posX}%</span>
+          </div>
+          <div class="slider-row">
+            <span>垂直焦点</span>
+            <input type="range" min="0" max="100" value="${slot.posY}" oninput="updateSlotProp(${i}, 'posY', this.value, this)">
+            <span id="slot-${i}-posY-val">${slot.posY}%</span>
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  window.triggerSlotUpload = function(slotIndex) {
+    state.activeSlotTarget = { pageIndex: state.selectedPageIndex, slotIndex };
+    document.getElementById('singleImgPicker').click();
+  };
+
+  window.clearSlotImage = function(slotIndex) {
+    const oldHint = state.pages[state.selectedPageIndex].images[slotIndex]?.hint || '';
+    state.pages[state.selectedPageIndex].images[slotIndex] = createDefaultImageSlot(oldHint);
+    updateSinglePageContent(state.selectedPageIndex);
+    renderImageControls();
+  };
+
+  window.updateSlotProp = function(slotIndex, prop, val) {
+    const pageIndex = state.selectedPageIndex;
+    const page = state.pages[pageIndex];
+    const slot = page?.images?.[slotIndex];
+    if (!slot) return;
+
+    slot[prop] = (prop === 'fit' || prop === 'hint') ? val : Number(val);
+
+    if (prop === 'posX' || prop === 'posY') {
+      const valSpan = document.getElementById(`slot-${slotIndex}-${prop}-val`);
+      if (valSpan) valSpan.textContent = `${slot[prop]}%`;
+
+      const wrapper = workspace.querySelectorAll('.sheet-wrapper')[pageIndex];
+      const imgEl = page.template === 'fullbleed'
+        ? wrapper?.querySelector('.bleed-hero-layer img')
+        : wrapper?.querySelector(`.img-frame[data-slot="${slotIndex}"] img`);
+      if (imgEl) {
+        imgEl.style.objectPosition = `${slot.posX}% ${slot.posY}%`;
+        return;
+      }
+    }
+
+    updateSinglePageContent(pageIndex);
+  };
+
+  function syncEditorForm() {
+    const page = state.pages[state.selectedPageIndex];
+    if (!page) return;
+    document.getElementById('editingPageIndicator').textContent = `第 ${String(state.selectedPageIndex + 1).padStart(2, '0')} 页`;
+    document.getElementById('pageTemplate').value = page.template;
+    document.getElementById('editKicker').value = page.kicker;
+    document.getElementById('editTitle').value = page.title;
+    document.getElementById('editBody').value = page.body;
+    document.getElementById('editMeta').value = page.meta;
+    renderImageControls();
+  }
+
+  function renderAssetGrid() {
+    const grid = document.getElementById('assetGrid');
+    const autoBtn = document.getElementById('btnAutoMatchAssets');
+    document.getElementById('assetCount').textContent = state.assets.length;
+    autoBtn.style.display = state.assets.length > 0 ? 'block' : 'none';
+    grid.innerHTML = '';
+
+    state.assets.forEach((asset, idx) => {
+      const div = document.createElement('div');
+      div.className = 'asset-thumb';
+      div.title = asset.name;
+      div.innerHTML = `
+        <img src="${asset.url}">
+        <button type="button" class="asset-del-btn" title="从图库移除">×</button>
+        <span class="asset-filename">${escapeHTML(asset.name)}</span>
+      `;
+
+      div.querySelector('.asset-del-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        URL.revokeObjectURL(asset.url);
+        state.assets.splice(idx, 1);
+        renderAssetGrid();
+      });
+
+      div.addEventListener('click', () => {
+        const page = state.pages[state.selectedPageIndex];
+        if (page.template === 'chapter') return;
+        let targetSlot = 0;
+        if (page.template === 'dual' && page.images[0]?.url && !page.images[1]?.url) {
+          targetSlot = 1;
+        }
+        setSlotImageUrl(state.selectedPageIndex, targetSlot, asset.url);
+      });
+      grid.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnAutoMatchAssets').addEventListener('click', () => {
+    if (state.assets.length === 0) return;
+    let matchedCount = 0;
+
+    state.pages.forEach((page, pageIdx) => {
+      if (page.template === 'chapter') return;
+      const slotCount = page.template === 'dual' ? 2 : 1;
+
+      for (let s = 0; s < slotCount; s++) {
+        const slot = page.images[s];
+        if (!slot || slot.url) continue;
+
+        const cleanHint = (slot.hint || '').replace(/\.[^.]+$/, '').toLowerCase();
+        let found = null;
+
+        if (cleanHint) {
+          found = state.assets.find(a => a.name.toLowerCase().includes(cleanHint));
+        }
+
+        if (!found) {
+          const suffixTag = slotCount === 2 ? (s === 0 ? 'a' : 'b') : '';
+          const pattern = new RegExp(`^0?${pageIdx + 1}${suffixTag}([^0-9a-z]|$)`, 'i');
+          found = state.assets.find(a => pattern.test(a.name));
+        }
+
+        if (found) {
+          slot.url = found.url;
+          matchedCount++;
+        }
+      }
+      updateSinglePageContent(pageIdx);
+    });
+
+    renderImageControls();
+    alert(matchedCount > 0
+      ? `自动配图完成！已精准匹配填入 ${matchedCount} 个图框。`
+      : '未找到文件名编号（如 01_xxx、03_xxx）或与配图标签一致的图片，可直接点击缩略图手动填入。');
   });
 
-  document.getElementById('orientation').addEventListener('change', (e) => {
-    state.orientation = e.target.value;
-    syncVisualVariables();
+  document.getElementById('singleImgPicker').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      assignImageFileToSlot(state.activeSlotTarget.pageIndex, state.activeSlotTarget.slotIndex, file);
+    }
+    e.target.value = '';
   });
+
+  const assetDropzone = document.getElementById('assetDropzone');
+  const batchImgPicker = document.getElementById('batchImgPicker');
+  assetDropzone.addEventListener('click', () => batchImgPicker.click());
+  assetDropzone.addEventListener('dragover', (e) => { e.preventDefault(); assetDropzone.classList.add('dragover'); });
+  assetDropzone.addEventListener('dragleave', () => assetDropzone.classList.remove('dragover'));
+  assetDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    assetDropzone.classList.remove('dragover');
+    handleBatchFiles(e.dataTransfer.files);
+  });
+  batchImgPicker.addEventListener('change', (e) => {
+    handleBatchFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  function handleBatchFiles(fileList) {
+    Array.from(fileList).forEach(file => {
+      if (file.type.startsWith('image/')) {
+        upsertAsset(file, false);
+      }
+    });
+    renderAssetGrid();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('#themeSelector .theme-card').forEach(card => {
+    card.addEventListener('click', () => {
+      state.theme = card.dataset.theme;
+      syncGlobalControlsUI();
+      syncVisualVariables();
+    });
+  });
+
+  document.getElementById('pageTemplate').addEventListener('change', (e) => {
+    state.pages[state.selectedPageIndex].template = e.target.value;
+    updateSinglePageContent(state.selectedPageIndex);
+    renderImageControls();
+  });
+
+  ['editKicker', 'editTitle', 'editBody', 'editMeta'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      const keyMap = { editKicker: 'kicker', editTitle: 'title', editBody: 'body', editMeta: 'meta' };
+      state.pages[state.selectedPageIndex][keyMap[id]] = e.target.value;
+      updateSinglePageContent(state.selectedPageIndex);
+    });
+  });
+
+  document.getElementById('paperSize').addEventListener('change', (e) => { state.size = e.target.value; syncVisualVariables(); });
+  document.getElementById('orientation').addEventListener('change', (e) => { state.orientation = e.target.value; syncVisualVariables(); });
 
   document.querySelectorAll('#bindingModeGroup .btn-toggle').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#bindingModeGroup .btn-toggle').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
       state.bindingMode = btn.dataset.mode;
-
-      const isSingle = state.bindingMode === 'single';
-      document.getElementById('labelInside').textContent = isSingle ? '左边距 (Left)' : '内侧订口 (Inside)';
-      document.getElementById('labelOutside').textContent = isSingle ? '右边距 (Right)' : '外侧切口 (Outside)';
-      document.getElementById('bindingHint').innerHTML = isSingle
-        ? '<strong>单面模式：</strong>所有页面采用相同的左右边距，适合单页海报或非装订画卡。'
-        : '<strong>双面镜像已启用：</strong>奇数页（右页）左侧为订口，偶数页（左页）右侧为订口，页码自动靠外侧切口对齐。';
-
+      syncGlobalControlsUI();
       syncVisualVariables();
     });
   });
@@ -826,35 +2096,233 @@
     });
   });
 
-  document.getElementById('toggleCrop').addEventListener('change', (e) => {
-    state.showCrop = e.target.checked;
-    syncVisualVariables();
+  document.getElementById('toggleCrop').addEventListener('change', (e) => { state.showCrop = e.target.checked; syncVisualVariables(); });
+  document.getElementById('toggleGuides').addEventListener('change', (e) => { state.showGuides = e.target.checked; syncVisualVariables(); });
+
+  document.getElementById('btnMoveUp').addEventListener('click', () => {
+    const idx = state.selectedPageIndex;
+    if (idx <= 0) return;
+    [state.pages[idx - 1], state.pages[idx]] = [state.pages[idx], state.pages[idx - 1]];
+    state.selectedPageIndex = idx - 1;
+    renderPagesDOM(true);
   });
 
-  document.getElementById('toggleGuides').addEventListener('change', (e) => {
-    state.showGuides = e.target.checked;
-    syncVisualVariables();
+  document.getElementById('btnMoveDown').addEventListener('click', () => {
+    const idx = state.selectedPageIndex;
+    if (idx >= state.pages.length - 1) return;
+    [state.pages[idx + 1], state.pages[idx]] = [state.pages[idx], state.pages[idx + 1]];
+    state.selectedPageIndex = idx + 1;
+    renderPagesDOM(true);
   });
 
   document.getElementById('btnAddPage').addEventListener('click', () => {
     const nextNum = state.pages.length + 1;
-    const isOdd = nextNum % 2 === 1;
     state.pages.push({
-      kicker: `P${String(nextNum).padStart(2, '0')} · ${isOdd ? '右页 (RECTO)' : '左页 (VERSO)'}`,
+      template: 'split',
+      kicker: `SECTION ${String(nextNum).padStart(2, '0')} · 新建内页`,
       title: `新增画册内页第 ${nextNum} 页`,
-      lead: '双面自动奇偶镜像逻辑已就绪。下一阶段将在此接入瑞士网格、空间全案大图版式与本地图片批量拖入映射。'
+      body: '可直接拖入图片或在左侧编辑文案。',
+      meta: '项目参数 · 规格说明',
+      images: [createDefaultImageSlot(`${String(nextNum).padStart(2, '0')}_配图`), createDefaultImageSlot()]
     });
-    renderPagesDOM();
+    state.selectedPageIndex = state.pages.length - 1;
+    renderPagesDOM(true);
   });
 
-  document.getElementById('btnRemovePage').addEventListener('click', () => {
+  document.getElementById('btnDeleteCurrent').addEventListener('click', () => {
     if (state.pages.length > 1) {
-      state.pages.pop();
-      renderPagesDOM();
+      state.pages.splice(state.selectedPageIndex, 1);
+      state.selectedPageIndex = Math.max(0, state.selectedPageIndex - 1);
+      renderPagesDOM(true);
     }
   });
 
-  // 缩放控制（零重绘，保持滚动位置）
+  function copyTextWithFallback(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) resolve();
+        else reject(new Error('execCommand copy failed'));
+      } catch (err) {
+        document.body.removeChild(ta);
+        reject(err);
+      }
+    });
+  }
+
+  document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+    const promptText = `你是一位资深平面与空间画册艺术总监。请根据我提供的项目资料与图片文件名列表，规划一本画册的完整分页结构，严格输出为纯 JSON 数组。
+
+【规则约束】
+1. template 仅限 5 种且严格对应 imageHints 图片数量：
+   - "cover"（封面）：imageHints 填 1 个文件名
+   - "chapter"（纯文字篇章导读）：imageHints 必须为空数组 []，meta 填章节序号如 "01"
+   - "split"（左右图文对开）：imageHints 填 1 个文件名
+   - "dual"（双图对比）：imageHints 必须填 2 个文件名
+   - "fullbleed"（跨出血满版视觉）：imageHints 填 1 个文件名
+2. meta 字段专门放底部技术参数（地点/面积/材质等）或章节号，严禁混入 body 正文中。
+3. body 正文控制 60-110 字，分段用 \\n，要点列表用 "- " 开头。
+4. imageHints 必须原封不动使用我提供的图片文件名，不重复、不遗漏。
+
+【输出格式示例（严格照此结构输出，直接以 [ 开头、] 结尾，不要任何 Markdown 标记或解释）】
+[
+  {
+    "template": "cover",
+    "kicker": "PORTFOLIO · SPATIAL DESIGN",
+    "title": "项目主标题",
+    "body": "精炼的总述导语，交代设计核心理念与场域气质。",
+    "meta": "地点：苏州 · 面积：300㎡",
+    "imageHints": ["01 (1).png"]
+  },
+  {
+    "template": "chapter",
+    "kicker": "CHAPTER 01 · METHODOLOGY",
+    "title": "篇章导读标题",
+    "body": "设计策略总述。\\n- 核心设计亮点一。\\n- 核心设计亮点二。",
+    "meta": "01",
+    "imageHints": []
+  },
+  {
+    "template": "split",
+    "kicker": "CASE 01 · PUBLIC SPACE",
+    "title": "单图空间节点标题",
+    "body": "第一段描述空间尺度与光影关系。\\n第二段描述材质收口与氛围营造。",
+    "meta": "区域：主厅  |  主材：胡桃木 / 哑光石材",
+    "imageHints": ["01 (2).png"]
+  },
+  {
+    "template": "dual",
+    "kicker": "DETAIL & CONTRAST",
+    "title": "双图对比页标题",
+    "body": "左侧图展示整体空间关系，右侧图呈现细节材质与灯光层次。",
+    "meta": "区域：私密空间 & 细部节点",
+    "imageHints": ["01 (3).png", "01 (4).png"]
+  },
+  {
+    "template": "fullbleed",
+    "kicker": "EPILOGUE · FULL-BLEED",
+    "title": "跨出血尾页视觉大片",
+    "body": "收尾总结语，强化全案空间叙事的完整度。",
+    "meta": "全案设计终章",
+    "imageHints": ["01 (5).png"]
+  }
+]
+
+【我的画册资料与图片列表如下】
+[在此粘贴你的项目简介和图片文件名列表]`;
+    copyTextWithFallback(promptText)
+      .then(() => alert('AI 专用排印指令（含完整 One-shot 示例）已复制到剪贴板！'))
+      .catch(() => alert('剪贴板写入受限，请手动复制或使用本地服务器打开页面。'));
+  });
+
+  document.getElementById('btnImportAiJson').addEventListener('click', () => {
+    const raw = document.getElementById('aiJsonInput').value.trim();
+    if (!raw) return;
+    try {
+      const cleanJson = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+      const parsed = JSON.parse(cleanJson);
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('格式必须为非空页面数组');
+
+      state.pages = parsed.map((item, idx) => {
+        const hints = Array.isArray(item.imageHints) ? item.imageHints : [];
+        return normalizePage({
+          ...item,
+          images: [
+            createDefaultImageSlot(hints[0] || ''),
+            createDefaultImageSlot(hints[1] || '')
+          ]
+        }, idx);
+      });
+      state.selectedPageIndex = 0;
+      renderPagesDOM(true);
+      alert(`成功生成 ${state.pages.length} 页画册骨架！如已导入本地图片，可点击“一键按文件名编号/标签自动配图”。`);
+    } catch (err) {
+      alert('JSON 解析失败，请确保粘贴的是完整的 JSON 数组：' + err.message);
+    }
+  });
+
+  document.getElementById('btnExportProject').addEventListener('click', () => {
+    const exportData = {
+      theme: state.theme,
+      size: state.size,
+      orientation: state.orientation,
+      bindingMode: state.bindingMode,
+      mTop: state.mTop,
+      mBottom: state.mBottom,
+      mInside: state.mInside,
+      mOutside: state.mOutside,
+      bleed: state.bleed,
+      showCrop: state.showCrop,
+      showGuides: state.showGuides,
+      pages: state.pages.map(p => ({
+        ...p,
+        images: p.images.map(img => ({
+          url: '',
+          fit: img.fit,
+          posX: img.posX,
+          posY: img.posY,
+          hint: img.hint || ''
+        }))
+      }))
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `album_project_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('btnImportProject').addEventListener('click', () => {
+    document.getElementById('projectJsonPicker').click();
+  });
+
+  document.getElementById('projectJsonPicker').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        const importedPages = Array.isArray(data.pages) && data.pages.length > 0
+          ? data.pages.map((p, idx) => normalizePage(p, idx))
+          : state.pages;
+
+        Object.assign(state, {
+          theme: data.theme || 'swiss',
+          size: data.size || 'A4',
+          orientation: data.orientation || 'portrait',
+          bindingMode: data.bindingMode || 'facing',
+          mTop: data.mTop ?? 18,
+          mBottom: data.mBottom ?? 20,
+          mInside: data.mInside ?? 24,
+          mOutside: data.mOutside ?? 14,
+          bleed: data.bleed ?? 3,
+          showCrop: data.showCrop ?? true,
+          showGuides: data.showGuides ?? true,
+          pages: importedPages,
+          selectedPageIndex: 0
+        });
+        syncGlobalControlsUI();
+        renderPagesDOM(true);
+      } catch (err) {
+        alert('工程文件读取失败：' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
   function updateZoom(newZoom) {
     state.zoom = Math.min(1.5, Math.max(0.3, Number(newZoom.toFixed(2))));
     document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
@@ -863,9 +2331,9 @@
 
   document.getElementById('zoomIn').addEventListener('click', () => updateZoom(state.zoom + 0.1));
   document.getElementById('zoomOut').addEventListener('click', () => updateZoom(state.zoom - 0.1));
-  document.getElementById('zoomReset').addEventListener('click', () => updateZoom(0.75));
+  document.getElementById('zoomReset').addEventListener('click', () => updateZoom(0.72));
 
-  // 初始化渲染
+  syncGlobalControlsUI();
   renderPagesDOM();
 </script>
 </body>
