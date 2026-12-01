@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Album Studio - 印刷级画册排版工作台</title>
+<style>
+  :root {
+    --bg-app: #18181b;
+    --bg-panel: #222226;
+    --bg-input: #2c2c32;
+    --border-color: #36363e;
+    --text-main: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+
+    /* 动态排版变量（由 JS 实时注入，无需重绘 DOM） */
+    --page-w: 210mm;
+    --page-h: 297mm;
+    --bleed: 3mm;
+    --margin-top: 18mm;
+    --margin-bottom: 20mm;
+    --margin-inside: 24mm;  /* 订口（内侧） */
+    --margin-outside: 14mm; /* 切口（外侧） */
+    --guide-opacity: 1;
+    --crop-display: block;
+    --gutter-display: flex;
+    --zoom-scale: 0.75;
+    --scale-offset-y: 0mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ================= 左侧控制面板 ================= */
+  .sidebar {
+    width: 340px;
+    min-width: 340px;
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    z-index: 30;
+  }
+
+  .sidebar-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar-header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 11px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .group-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+
+  .btn-toggle-group {
+    display: flex;
+    background: var(--bg-input);
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+  }
+
+  .btn-toggle {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 6px 8px;
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-toggle.active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 4px 0;
+  }
+
+  .switch-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .info-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .info-box strong {
+    color: var(--text-main);
+  }
+
+  .warn-box {
+    display: none;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover {
+    border-color: #52525b;
+  }
+
+  /* ================= 右侧画布预览区 ================= */
+  .workspace {
+    flex: 1;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 40px 20px 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    background-image: radial-gradient(#2e2e36 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .zoom-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 28px;
+    background: rgba(34, 34, 38, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-color);
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    z-index: 30;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+
+  .zoom-bar button {
+    background: none;
+    border: none;
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 0 4px;
+  }
+
+  /* ================= 印刷页面物理结构 ================= */
+  .sheet-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: top center;
+    transform: scale(var(--zoom-scale));
+    margin-bottom: var(--scale-offset-y);
+    transition: transform 0.12s ease;
+  }
+
+  .page-meta-tag {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    gap: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  /* 含出血位的物理总尺寸容器 */
+  .bleed-box {
+    position: relative;
+    width: calc(var(--page-w) + var(--bleed) * 2);
+    height: calc(var(--page-h) + var(--bleed) * 2);
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    color: #111111;
+    overflow: hidden;
+  }
+
+  /* 成品裁切线框（Trim Box） */
+  .trim-box {
+    position: absolute;
+    top: var(--bleed);
+    left: var(--bleed);
+    width: var(--page-w);
+    height: var(--page-h);
+    outline: 1px dashed rgba(239, 68, 68, calc(0.5 * var(--guide-opacity)));
+    display: flex;
+    flex-direction: column;
+    z-index: 2;
+  }
+
+  /* 四角印刷裁切标记 (最高层级，不被满版大图遮挡) */
+  .crop-mark {
+    display: var(--crop-display);
+    position: absolute;
+    width: var(--bleed);
+    height: var(--bleed);
+    pointer-events: none;
+    z-index: 20;
+  }
+  .crop-tl { top: 0; left: 0; border-right: 0.25mm solid #000; border-bottom: 0.25mm solid #000; }
+  .crop-tr { top: 0; right: 0; border-left: 0.25mm solid #000; border-bottom: 0.25mm solid #000; }
+  .crop-bl { bottom: 0; left: 0; border-right: 0.25mm solid #000; border-top: 0.25mm solid #000; }
+  .crop-br { bottom: 0; right: 0; border-left: 0.25mm solid #000; border-top: 0.25mm solid #000; }
+
+  /* 版心安全区（镜像对称逻辑核心） */
+  .type-area {
+    flex: 1;
+    position: relative;
+    margin-top: var(--margin-top);
+    margin-bottom: var(--margin-bottom);
+    outline: 1px solid rgba(59, 130, 246, calc(0.35 * var(--guide-opacity)));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  /* 奇数页（右页 Recto）：左侧为订口（Inside），右侧为切口（Outside） */
+  .sheet-recto .type-area {
+    margin-left: var(--margin-inside);
+    margin-right: var(--margin-outside);
+  }
+  /* 偶数页（左页 Verso）：右侧为订口（Inside），左侧为切口（Outside） */
+  .sheet-verso .type-area {
+    margin-left: var(--margin-outside);
+    margin-right: var(--margin-inside);
+  }
+
+  /* 订口视觉提示条（仅屏幕预览可见） */
+  .gutter-indicator {
+    display: var(--gutter-display);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--margin-inside);
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(59, 130, 246, 0.045),
+      rgba(59, 130, 246, 0.045) 4px,
+      transparent 4px,
+      transparent 8px
+    );
+    opacity: var(--guide-opacity);
+    pointer-events: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: rgba(59, 130, 246, 0.65);
+    writing-mode: vertical-rl;
+    letter-spacing: 2px;
+    z-index: 5;
+  }
+
+  .sheet-recto .gutter-indicator { left: 0; border-right: 1px dotted rgba(59, 130, 246, 0.35); }
+  .sheet-verso .gutter-indicator { right: 0; border-left: 1px dotted rgba(59, 130, 246, 0.35); }
+
+  /* 眉题与页脚自动镜像对齐 */
+  .running-header {
+    font-size: 8.5pt;
+    color: #71717a;
+    letter-spacing: 1px;
+    padding-bottom: 4mm;
+    border-bottom: 0.25mm solid #e4e4e7;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .sheet-recto .running-header { flex-direction: row; }
+  .sheet-verso .running-header { flex-direction: row-reverse; }
+
+  .page-body-demo {
+    flex: 1;
+    padding: 8mm 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .running-footer {
+    font-size: 8.5pt;
+    color: #52525b;
+    padding-top: 3mm;
+    display: flex;
+    align-items: center;
+  }
+
+  /* 页码永远靠外侧切口对齐 */
+  .sheet-recto .running-footer { justify-content: flex-end; }
+  .sheet-verso .running-footer { justify-content: flex-start; }
+
+  /* 示例内容排版样式 */
+  .demo-kicker {
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #71717a;
+    margin-bottom: 4mm;
+  }
+  .demo-title {
+    font-size: 24pt;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin-bottom: 6mm;
+    color: #09090b;
+  }
+  .demo-lead {
+    font-size: 11pt;
+    line-height: 1.75;
+    color: #3f3f46;
+    max-width: 90%;
+  }
+
+  /* ================= 打印 / 导出 PDF 专有样式（防亚像素空白页溢出） ================= */
+  @media print {
+    body {
+      background: none;
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+    .sidebar, .zoom-bar, .page-meta-tag, .gutter-indicator {
+      display: none !important;
+    }
+    .workspace {
+      padding: 0;
+      margin: 0;
+      gap: 0;
+      background: none;
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+    .sheet-wrapper {
+      transform: none !important;
+      margin: 0 !important;
+      padding: 0;
+      height: calc(var(--page-h) + var(--bleed) * 2 - 0.1mm);
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .sheet-wrapper:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .bleed-box {
+      box-shadow: none;
+      margin: 0;
+    }
+    .trim-box, .type-area {
+      outline: none !important;
+    }
+  }
+</style>
+<style id="dynamic-page-rule">
+  @page {
+    size: 216mm 303mm;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 左侧控制台 -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>ALBUM STUDIO <span class="badge">V1.1 · 已审校</span></h1>
+    </div>
+
+    <div class="sidebar-content">
+      <!-- 1. 纸张与方向 -->
+      <div class="control-group">
+        <div class="group-title">1. 物理规格与开本</div>
+        <div class="grid-2">
+          <label>
+            成品尺寸
+            <select id="paperSize">
+              <option value="A4">A4 (210×297mm)</option>
+              <option value="A3">A3 (297×420mm)</option>
+              <option value="SQ210">方版 (210×210mm)</option>
+              <option value="B5">B5 (176×250mm)</option>
+            </select>
+          </label>
+          <label>
+            版面方向
+            <select id="orientation">
+              <option value="portrait">竖版 (Portrait)</option>
+              <option value="landscape">横版 (Landscape)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. 双面排版模式 -->
+      <div class="control-group">
+        <div class="group-title">2. 双面装订镜像模式</div>
+        <div class="btn-toggle-group" id="bindingModeGroup">
+          <button type="button" class="btn-toggle active" data-mode="facing">双面对开镜像 (奇右/偶左)</button>
+          <button type="button" class="btn-toggle" data-mode="single">单面等距</button>
+        </div>
+        <div class="info-box" id="bindingHint">
+          <strong>双面镜像已启用：</strong>奇数页（右页）左侧为订口，偶数页（左页）右侧为订口，页码自动靠外侧切口对齐。
+        </div>
+      </div>
+
+      <!-- 3. 毫米级版心边距 -->
+      <div class="control-group">
+        <div class="group-title">3. 版心安全边距 (mm)</div>
+        <div class="grid-2">
+          <label>
+            天头 (Top)
+            <input type="number" id="mTop" value="18" min="0" max="100" step="1">
+          </label>
+          <label>
+            地脚 (Bottom)
+            <input type="number" id="mBottom" value="20" min="0" max="100" step="1">
+          </label>
+          <label>
+            <span id="labelInside">内侧订口 (Inside)</span>
+            <input type="number" id="mInside" value="24" min="0" max="100" step="1">
+          </label>
+          <label>
+            <span id="labelOutside">外侧切口 (Outside)</span>
+            <input type="number" id="mOutside" value="14" min="0" max="100" step="1">
+          </label>
+        </div>
+        <div class="warn-box" id="marginWarn"></div>
+      </div>
+
+      <!-- 4. 印前与辅助线 -->
+      <div class="control-group">
+        <div class="group-title">4. 印前出血与参考线</div>
+        <label>
+          四边出血位 Bleed (mm)
+          <input type="number" id="bleedSize" value="3" min="0" max="10" step="0.5">
+        </label>
+        <div class="switch-row">
+          <span>导出时保留四角裁切线</span>
+          <input type="checkbox" id="toggleCrop" checked>
+        </div>
+        <div class="switch-row">
+          <span>显示版心/订口辅助线 (仅屏幕)</span>
+          <input type="checkbox" id="toggleGuides" checked>
+        </div>
+      </div>
+
+      <!-- 5. 页面管理 -->
+      <div class="control-group">
+        <div class="group-title">5. 测试页面控制</div>
+        <div class="grid-2">
+          <button type="button" class="btn-secondary" id="btnAddPage">+ 增加一页</button>
+          <button type="button" class="btn-secondary" id="btnRemovePage">- 删减尾页</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button type="button" class="btn-primary" onclick="window.print()">导出印刷级矢量 PDF (Ctrl+P)</button>
+    </div>
+  </aside>
+
+  <!-- 右侧单页垂直画布 -->
+  <main class="workspace" id="workspace">
+    <!-- 页面由 JS 动态渲染 -->
+  </main>
+
+  <!-- 悬浮缩放条 -->
+  <div class="zoom-bar">
+    <button type="button" id="zoomOut" title="缩小">−</button>
+    <span id="zoomLabel">75%</span>
+    <button type="button" id="zoomIn" title="放大">+</button>
+    <button type="button" id="zoomReset" style="font-size:11px; color:#a1a1aa; margin-left:4px;">重置</button>
+  </div>
+
+<script>
+  // 预设纸张物理尺寸 (mm)
+  const PAPER_SIZES = {
+    A4: { w: 210, h: 297 },
+    A3: { w: 297, h: 420 },
+    SQ210: { w: 210, h: 210 },
+    B5: { w: 176, h: 250 }
+  };
+
+  // 状态管理
+  const state = {
+    size: 'A4',
+    orientation: 'portrait',
+    bindingMode: 'facing', // 'facing' | 'single'
+    mTop: 18,
+    mBottom: 20,
+    mInside: 24,
+    mOutside: 14,
+    bleed: 3,
+    showCrop: true,
+    showGuides: true,
+    zoom: 0.75,
+    pages: [
+      {
+        kicker: 'P01 · 右页 (RECTO)',
+        title: '双面对开镜像排版规范验证',
+        lead: '当前为第 1 页（奇数右页）。左侧斜线区域为装订订口（Inside），留白较宽；右侧为外侧切口（Outside），页码自动靠右下角对齐。'
+      },
+      {
+        kicker: 'P02 · 左页 (VERSO)',
+        title: '对称结构与装订吃口保护',
+        lead: '当前为第 2 页（偶数左页）。订口自动镜像切换至右侧，确保双面印刷骑马钉或胶装成册后，左右跨页的视觉重心完全平衡，且页码位于左下外侧。'
+      },
+      {
+        kicker: 'P03 · 右页 (RECTO)',
+        title: '无缝衔接 Adobe Illustrator',
+        lead: '导出 PDF 时选择“另存为 PDF”，缩放保持 100%、无额外页边距，生成的 PDF 带有精确出血与最高层级裁切线，可直接拖入 Illustrator 精修。'
+      },
+      {
+        kicker: 'P04 · 左页 (VERSO)',
+        title: '多规格画册自由切换',
+        lead: '支持 A4、A3、方版 210×210mm 与 B5 及横竖版切换，调参时通过 CSS 变量无闪烁实时更新，保持当前滚动条位置不变。'
+      }
+    ]
+  };
+
+  const root = document.documentElement;
+  const workspace = document.getElementById('workspace');
+  const dynamicPageRule = document.getElementById('dynamic-page-rule');
+  const marginWarn = document.getElementById('marginWarn');
+
+  // 获取当前纸张成品宽高
+  function getCurrentDimensions() {
+    const base = PAPER_SIZES[state.size];
+    let w = base.w;
+    let h = base.h;
+    if (state.orientation === 'landscape' && w < h) [w, h] = [h, w];
+    else if (state.orientation === 'portrait' && w > h) [w, h] = [h, w];
+    return { w, h };
+  }
+
+  // 仅更新 CSS 变量与文字指标（不破坏 DOM 节点，保持滚动条位置）
+  function syncVisualVariables() {
+    const { w, h } = getCurrentDimensions();
+    const effectiveOutside = state.bindingMode === 'single' ? state.mInside : state.mOutside;
+
+    // 物理边界合法性校验
+    const horizontalMargin = state.mInside + effectiveOutside;
+    const verticalMargin = state.mTop + state.mBottom;
+    if (horizontalMargin > w - 30 || verticalMargin > h - 30) {
+      marginWarn.style.display = 'block';
+      marginWarn.textContent = `警告：当前边距总和过大（版心剩余宽度 ${(w - horizontalMargin).toFixed(0)}mm，高度 ${(h - verticalMargin).toFixed(0)}mm），已自动限制最小版心保护。`;
+    } else {
+      marginWarn.style.display = 'none';
+    }
+
+    const safeInside = Math.min(state.mInside, Math.max(0, w - 30 - effectiveOutside));
+    const safeOutside = Math.min(effectiveOutside, Math.max(0, w - 30 - safeInside));
+    const safeTop = Math.min(state.mTop, Math.max(0, h - 30 - state.mBottom));
+    const safeBottom = Math.min(state.mBottom, Math.max(0, h - 30 - safeTop));
+
+    const totalW = w + state.bleed * 2;
+    const totalH = h + state.bleed * 2;
+
+    root.style.setProperty('--page-w', `${w}mm`);
+    root.style.setProperty('--page-h', `${h}mm`);
+    root.style.setProperty('--bleed', `${state.bleed}mm`);
+    root.style.setProperty('--margin-top', `${safeTop}mm`);
+    root.style.setProperty('--margin-bottom', `${safeBottom}mm`);
+    root.style.setProperty('--margin-inside', `${safeInside}mm`);
+    root.style.setProperty('--margin-outside', `${safeOutside}mm`);
+    root.style.setProperty('--crop-display', state.showCrop ? 'block' : 'none');
+    root.style.setProperty('--guide-opacity', state.showGuides ? '1' : '0');
+    root.style.setProperty('--gutter-display', state.bindingMode === 'facing' ? 'flex' : 'none');
+    root.style.setProperty('--zoom-scale', state.zoom);
+    root.style.setProperty('--scale-offset-y', `${(totalH * (state.zoom - 1)).toFixed(2)}mm`);
+
+    // 动态注入打印物理纸张大小
+    dynamicPageRule.textContent = `@page { size: ${totalW}mm ${totalH}mm; margin: 0; }`;
+
+    // 局部更新每页元数据与奇偶 class
+    const wrappers = workspace.querySelectorAll('.sheet-wrapper');
+    wrappers.forEach((wrapper, index) => {
+      const pageNum = index + 1;
+      const isRecto = state.bindingMode === 'single' ? true : (pageNum % 2 === 1);
+      wrapper.classList.toggle('sheet-recto', isRecto);
+      wrapper.classList.toggle('sheet-verso', !isRecto);
+
+      const sideLabel = state.bindingMode === 'single'
+        ? '单面模式'
+        : (isRecto ? '奇数页 · 右页 (订口在左)' : '偶数页 · 左页 (订口在右)');
+
+      const specSpan = wrapper.querySelector('.js-spec-text');
+      const sideSpan = wrapper.querySelector('.js-side-text');
+      const gutterDiv = wrapper.querySelector('.gutter-indicator');
+
+      if (specSpan) specSpan.textContent = `成品: ${w}×${h}mm (含出血 ${totalW}×${totalH}mm)`;
+      if (sideSpan) sideSpan.textContent = sideLabel;
+      if (gutterDiv) gutterDiv.textContent = `订口 GUTTER (${safeInside}mm)`;
+    });
+  }
+
+  // 结构化渲染页面 DOM（仅初始化及增删页时调用）
+  function renderPagesDOM() {
+    workspace.innerHTML = '';
+
+    state.pages.forEach((pageData, index) => {
+      const pageNum = index + 1;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'sheet-wrapper sheet-recto';
+
+      wrapper.innerHTML = `
+        <div class="page-meta-tag">
+          <span>第 ${String(pageNum).padStart(2, '0')} 页</span>
+          <span>|</span>
+          <span class="js-spec-text"></span>
+          <span>|</span>
+          <span class="js-side-text"></span>
+        </div>
+        <div class="bleed-box">
+          <div class="crop-mark crop-tl"></div>
+          <div class="crop-mark crop-tr"></div>
+          <div class="crop-mark crop-bl"></div>
+          <div class="crop-mark crop-br"></div>
+
+          <div class="trim-box">
+            <div class="gutter-indicator"></div>
+            <div class="type-area">
+              <div class="running-header">
+                <span>BRAND & SPATIAL PORTFOLIO</span>
+                <span>2026 EDITION</span>
+              </div>
+
+              <div class="page-body-demo">
+                <div class="demo-kicker">${pageData.kicker}</div>
+                <div class="demo-title">${pageData.title}</div>
+                <div class="demo-lead">${pageData.lead}</div>
+              </div>
+
+              <div class="running-footer">
+                <span>${String(pageNum).padStart(2, '0')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      workspace.appendChild(wrapper);
+    });
+
+    syncVisualVariables();
+  }
+
+  // 事件绑定
+  document.getElementById('paperSize').addEventListener('change', (e) => {
+    state.size = e.target.value;
+    syncVisualVariables();
+  });
+
+  document.getElementById('orientation').addEventListener('change', (e) => {
+    state.orientation = e.target.value;
+    syncVisualVariables();
+  });
+
+  document.querySelectorAll('#bindingModeGroup .btn-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#bindingModeGroup .btn-toggle').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.bindingMode = btn.dataset.mode;
+
+      const isSingle = state.bindingMode === 'single';
+      document.getElementById('labelInside').textContent = isSingle ? '左边距 (Left)' : '内侧订口 (Inside)';
+      document.getElementById('labelOutside').textContent = isSingle ? '右边距 (Right)' : '外侧切口 (Outside)';
+      document.getElementById('bindingHint').innerHTML = isSingle
+        ? '<strong>单面模式：</strong>所有页面采用相同的左右边距，适合单页海报或非装订画卡。'
+        : '<strong>双面镜像已启用：</strong>奇数页（右页）左侧为订口，偶数页（左页）右侧为订口，页码自动靠外侧切口对齐。';
+
+      syncVisualVariables();
+    });
+  });
+
+  ['mTop', 'mBottom', 'mInside', 'mOutside', 'bleedSize'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      const val = Math.max(0, parseFloat(e.target.value) || 0);
+      if (id === 'bleedSize') state.bleed = val;
+      else state[id] = val;
+      syncVisualVariables();
+    });
+  });
+
+  document.getElementById('toggleCrop').addEventListener('change', (e) => {
+    state.showCrop = e.target.checked;
+    syncVisualVariables();
+  });
+
+  document.getElementById('toggleGuides').addEventListener('change', (e) => {
+    state.showGuides = e.target.checked;
+    syncVisualVariables();
+  });
+
+  document.getElementById('btnAddPage').addEventListener('click', () => {
+    const nextNum = state.pages.length + 1;
+    const isOdd = nextNum % 2 === 1;
+    state.pages.push({
+      kicker: `P${String(nextNum).padStart(2, '0')} · ${isOdd ? '右页 (RECTO)' : '左页 (VERSO)'}`,
+      title: `新增画册内页第 ${nextNum} 页`,
+      lead: '双面自动奇偶镜像逻辑已就绪。下一阶段将在此接入瑞士网格、空间全案大图版式与本地图片批量拖入映射。'
+    });
+    renderPagesDOM();
+  });
+
+  document.getElementById('btnRemovePage').addEventListener('click', () => {
+    if (state.pages.length > 1) {
+      state.pages.pop();
+      renderPagesDOM();
+    }
+  });
+
+  // 缩放控制（零重绘，保持滚动位置）
+  function updateZoom(newZoom) {
+    state.zoom = Math.min(1.5, Math.max(0.3, Number(newZoom.toFixed(2))));
+    document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+    syncVisualVariables();
+  }
+
+  document.getElementById('zoomIn').addEventListener('click', () => updateZoom(state.zoom + 0.1));
+  document.getElementById('zoomOut').addEventListener('click', () => updateZoom(state.zoom - 0.1));
+  document.getElementById('zoomReset').addEventListener('click', () => updateZoom(0.75));
+
+  // 初始化渲染
+  renderPagesDOM();
+</script>
+</body>
+</html>
