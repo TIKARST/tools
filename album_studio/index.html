@@ -1986,11 +1986,15 @@
         const slot = page.images[s];
         if (!slot || slot.url) continue;
 
-        const cleanHint = (slot.hint || '').replace(/\.[^.]+$/, '').toLowerCase();
+        const rawHint = (slot.hint || '').trim().toLowerCase();
+        const cleanHint = rawHint.replace(/\.[^.]+$/, '');
         let found = null;
 
-        if (cleanHint) {
-          found = state.assets.find(a => a.name.toLowerCase().includes(cleanHint));
+        if (rawHint) {
+          // 优先精确匹配完整文件名，其次匹配去扩展名后的主文件名，最后降级包含匹配
+          found = state.assets.find(a => a.name.toLowerCase() === rawHint)
+            || state.assets.find(a => a.name.replace(/\.[^.]+$/, '').toLowerCase() === cleanHint)
+            || state.assets.find(a => a.name.toLowerCase().includes(cleanHint));
         }
 
         if (!found) {
@@ -2171,8 +2175,9 @@
    - "dual"（双图对比）：imageHints 必须填 2 个文件名
    - "fullbleed"（跨出血满版视觉）：imageHints 填 1 个文件名
 2. meta 字段专门放底部技术参数（地点/面积/材质等）或章节号，严禁混入 body 正文中。
-3. body 正文控制 60-110 字，分段用 \\n，要点列表用 "- " 开头。
-4. imageHints 必须原封不动使用我提供的图片文件名，不重复、不遗漏。
+3. 按版式控制 body 字数：cover 45-75 字；chapter 90-140 字；split 150-210 字（分两段写尺度/动线与材质/工艺，并附 2-3 条 "- " 要点）；dual 100-145 字；fullbleed 55-90 字。分段用 \\n。
+4. 若我提供的项目资料较简短，请结合建筑/空间/工程专业常识自动补充材质肌理、收口节点与空间细节，严禁输出 [待补充]、[TBD] 或 LaTeX 符号（如 $\\ge$，直接写 ≥）。
+5. imageHints 必须原封不动使用我提供的图片文件名，不重复、不遗漏。
 
 【输出格式示例（严格照此结构输出，直接以 [ 开头、] 结尾，不要任何 Markdown 标记或解释）】
 [
