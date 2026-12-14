@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>墨矢工坊 · Vector Studio (.AI)</title>
+<title>墨矢工坊 · Vector Studio (.AI & 透明PNG)</title>
 <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
 <style>
   :root {
@@ -45,13 +45,13 @@
     font-size: 11px;
     font-family: monospace;
   }
-  .header-actions { display: flex; gap: 10px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
   button {
     cursor: pointer;
     border: 1px solid var(--border);
     background: var(--bg-card);
     color: var(--text-main);
-    padding: 7px 14px;
+    padding: 7px 13px;
     border-radius: 6px;
     font-size: 13px;
     font-weight: 500;
@@ -61,6 +61,36 @@
   button.primary { background: var(--accent); color: #090d16; border-color: var(--accent); font-weight: 600; }
   button.primary:hover:not(:disabled) { background: var(--accent-hover); }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .export-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 2px 4px 2px 8px;
+    border-radius: 6px;
+  }
+  .export-group select {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 2px;
+    width: auto;
+    cursor: pointer;
+  }
+  .export-group button {
+    border: none;
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    padding: 5px 10px;
+  }
+  .export-group button:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.22);
+    color: #fff;
+  }
 
   .workspace { flex: 1; display: flex; overflow: hidden; }
   .canvas-area {
@@ -89,6 +119,30 @@
     color: var(--text-muted);
   }
   .pane-header span.stat { color: var(--accent); font-family: monospace; }
+  .crop-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .crop-toggle {
+    color: var(--accent);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .crop-toggle input { width: 13px; height: 13px; }
+  .btn-mini {
+    padding: 2px 7px;
+    font-size: 11px;
+    border-radius: 4px;
+  }
+
   .viewport {
     flex: 1;
     position: relative;
@@ -101,11 +155,31 @@
     cursor: grab;
   }
   .viewport:active { cursor: grabbing; }
+  /* 右侧矢量画布使用透明棋盘格底纹，直观展示去底透明效果 */
+  .viewport.checkerboard {
+    background-color: #161920;
+    background-image:
+      linear-gradient(45deg, #1f242d 25%, transparent 25%),
+      linear-gradient(-45deg, #1f242d 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1f242d 75%),
+      linear-gradient(-45deg, transparent 75%, #1f242d 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  }
   .viewport img, .viewport svg {
     max-width: 90%;
     max-height: 90%;
     transform-origin: center center;
     pointer-events: none;
+  }
+  #cropBox {
+    position: absolute;
+    border: 1.5px dashed #38bdf8;
+    background: rgba(56, 189, 248, 0.16);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    display: none;
+    z-index: 5;
   }
   .drop-hint {
     position: absolute;
@@ -157,7 +231,7 @@
   .slider-label { display: flex; justify-content: space-between; font-size: 13px; }
   .slider-label span.val { color: var(--accent); font-family: monospace; font-weight: 600; }
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; cursor: pointer; }
   .toggle-row small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
   input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
   .guide-box {
@@ -184,6 +258,7 @@
     transform: translateY(10px);
     transition: all 0.2s ease;
     pointer-events: none;
+    z-index: 20;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 </style>
@@ -193,13 +268,21 @@
 <header>
   <div class="brand">
     <span>墨矢工坊 · VECTOR STUDIO</span>
-    <span class="badge">MULTI-COLOR + CALLIGRAPHY · .AI</span>
+    <span class="badge">ROI CROP · .AI &amp; TRANSPARENT PNG</span>
   </div>
   <div class="header-actions">
     <input type="file" id="fileInput" accept="image/*" hidden />
     <button id="btnOpen">📂 导入位图</button>
     <button id="btnResetZoom">⟲ 重置视图</button>
-    <button id="btnExportAI" class="primary" disabled>⬇ 导出 Adobe Illustrator (.ai)</button>
+    <div class="export-group">
+      <select id="pngScale" title="选择PNG导出放大倍率">
+        <option value="1">1x</option>
+        <option value="2" selected>2x</option>
+        <option value="4">4x</option>
+      </select>
+      <button id="btnExportPNG" disabled>🖼 导出透明 PNG</button>
+    </div>
+    <button id="btnExportAI" class="primary" disabled>⬇ 导出 Illustrator (.ai)</button>
   </div>
 </header>
 
@@ -207,24 +290,31 @@
   <div class="canvas-area">
     <div class="pane">
       <div class="pane-header">
-        <span>原始位图参考 (支持直接拖入图片)</span>
-        <span class="stat" id="imgDim">-- × --</span>
+        <span>原始位图参考</span>
+        <div class="crop-tools">
+          <label class="crop-toggle" title="开启后可在左侧原图拉框单独提取局部图标">
+            <input type="checkbox" id="chkCropMode" /> ✂ 框选局部
+          </label>
+          <button id="btnClearCrop" class="btn-mini" style="display:none;">恢复全图</button>
+          <span class="stat" id="imgDim">-- × --</span>
+        </div>
       </div>
       <div class="viewport" id="origViewport">
         <div class="drop-hint" id="dropHint">
           <strong>将图片拖拽至此区域</strong>
-          支持彩色插画 / 导视图标 / 书法水墨<br/>低分辨率小图自动超分保护细节
+          支持彩色插画 / 导视图标 / 书法水墨<br/>支持「框选局部」逐个提取 · 低分小图自动超分
         </div>
         <img id="origPreview" style="display:none;" />
+        <div id="cropBox"></div>
       </div>
     </div>
 
     <div class="pane">
       <div class="pane-header">
-        <span>矢量路径预览 (滚轮无级放大 / 拖拽平移)</span>
+        <span>矢量与透明预览 (滚轮无级放大 / 拖拽平移)</span>
         <span class="stat" id="pathStat">路径: 0 条</span>
       </div>
-      <div class="viewport" id="vecViewport">
+      <div class="viewport checkerboard" id="vecViewport">
         <div id="svgContainer" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
       </div>
     </div>
@@ -249,12 +339,12 @@
     </div>
 
     <div>
-      <div class="section-title">2. 智能预处理开关</div>
+      <div class="section-title">2. 智能预处理与去底开关</div>
       <div class="control-group">
         <label class="toggle-row">
           <div>
-            <span>自动剔除纯白底色</span>
-            <small>导出时仅保留主体图形，不带白色背景框</small>
+            <span>边缘智能去白底 (保留内部白色)</span>
+            <small>仅剔除外部纯白背景，保护内部白手套/高光</small>
           </div>
           <input type="checkbox" id="chkRemoveWhite" checked />
         </label>
@@ -302,11 +392,13 @@
 const state = {
   img: null,
   fileName: "vector_art",
+  cropRect: null, // { x, y, w, h } 原图真实像素选区
   currentSvgString: "",
   svgWidth: 0,
   svgHeight: 0,
   zoom: 1, panX: 0, panY: 0,
-  isDragging: false, startX: 0, startY: 0
+  isDragging: false, startX: 0, startY: 0,
+  isCropping: false, cropStartX: 0, cropStartY: 0
 };
 
 const $ = id => document.getElementById(id);
@@ -328,6 +420,10 @@ document.body.addEventListener("drop", e => {
 function loadFile(file) {
   if (!file.type.startsWith("image/")) return toast("请导入有效的图片文件");
   state.fileName = file.name.replace(/\.[^/.]+$/, "");
+  state.cropRect = null;
+  $("cropBox").style.display = "none";
+  $("btnClearCrop").style.display = "none";
+
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();
@@ -369,36 +465,129 @@ function detectIsColorImage(img) {
   return colorPixels > 15;
 }
 
-// 画布缩放与平移
+// ==========================================
+// 视图缩放平移 & 框选局部裁剪交互
+// ==========================================
 function applyTransform() {
   const t = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
   $("origPreview").style.transform = t;
   const svgEl = $("svgContainer").querySelector("svg");
   if (svgEl) svgEl.style.transform = t;
 }
-function resetTransform() { state.zoom = 1; state.panX = 0; state.panY = 0; applyTransform(); }
+
+function resetTransform() {
+  state.zoom = 1; state.panX = 0; state.panY = 0;
+  $("cropBox").style.display = "none";
+  applyTransform();
+}
 $("btnResetZoom").onclick = resetTransform;
 
-[$("origViewport"), $("vecViewport")].forEach(vp => {
-  vp.addEventListener("wheel", e => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
-    applyTransform();
-  }, { passive: false });
-  vp.addEventListener("mousedown", e => {
-    state.isDragging = true;
-    state.startX = e.clientX - state.panX;
-    state.startY = e.clientY - state.panY;
-  });
+$("chkCropMode").onchange = e => {
+  $("origViewport").style.cursor = e.target.checked ? "crosshair" : "grab";
+  if (e.target.checked) {
+    toast("已开启框选模式：在左侧原图上拖动鼠标框选单个局部");
+  }
+};
+
+$("btnClearCrop").onclick = () => {
+  state.cropRect = null;
+  $("cropBox").style.display = "none";
+  $("btnClearCrop").style.display = "none";
+  if (state.img) $("imgDim").textContent = `${state.img.width} × ${state.img.height} px`;
+  processImage();
+};
+
+// 左侧原图支持框选或平移
+$("origViewport").addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
+  $("cropBox").style.display = "none";
+  applyTransform();
+}, { passive: false });
+
+$("origViewport").addEventListener("mousedown", e => {
+  if ($("chkCropMode").checked && state.img) {
+    state.isCropping = true;
+    const rect = $("origViewport").getBoundingClientRect();
+    state.cropStartX = e.clientX - rect.left;
+    state.cropStartY = e.clientY - rect.top;
+    const box = $("cropBox");
+    box.style.left = state.cropStartX + "px";
+    box.style.top = state.cropStartY + "px";
+    box.style.width = "0px";
+    box.style.height = "0px";
+    box.style.display = "block";
+    return;
+  }
+  state.isDragging = true;
+  state.startX = e.clientX - state.panX;
+  state.startY = e.clientY - state.panY;
 });
+
+// 右侧矢量预览支持缩放和平移
+$("vecViewport").addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
+  applyTransform();
+}, { passive: false });
+
+$("vecViewport").addEventListener("mousedown", e => {
+  state.isDragging = true;
+  state.startX = e.clientX - state.panX;
+  state.startY = e.clientY - state.panY;
+});
+
 window.addEventListener("mousemove", e => {
+  if (state.isCropping) {
+    const vpRect = $("origViewport").getBoundingClientRect();
+    const curX = Math.max(0, Math.min(vpRect.width, e.clientX - vpRect.left));
+    const curY = Math.max(0, Math.min(vpRect.height, e.clientY - vpRect.top));
+    const box = $("cropBox");
+    box.style.left = Math.min(state.cropStartX, curX) + "px";
+    box.style.top = Math.min(state.cropStartY, curY) + "px";
+    box.style.width = Math.abs(curX - state.cropStartX) + "px";
+    box.style.height = Math.abs(curY - state.cropStartY) + "px";
+    return;
+  }
   if (!state.isDragging) return;
   state.panX = e.clientX - state.startX;
   state.panY = e.clientY - state.startY;
   applyTransform();
 });
-window.addEventListener("mouseup", () => state.isDragging = false);
+
+window.addEventListener("mouseup", () => {
+  if (state.isCropping) {
+    state.isCropping = false;
+    const imgEl = $("origPreview");
+    const imgRect = imgEl.getBoundingClientRect();
+    const boxRect = $("cropBox").getBoundingClientRect();
+
+    const left = Math.max(imgRect.left, boxRect.left);
+    const top = Math.max(imgRect.top, boxRect.top);
+    const right = Math.min(imgRect.right, boxRect.right);
+    const bottom = Math.min(imgRect.bottom, boxRect.bottom);
+
+    if (right - left > 12 && bottom - top > 12) {
+      const scaleX = state.img.width / imgRect.width;
+      const scaleY = state.img.height / imgRect.height;
+      state.cropRect = {
+        x: Math.round((left - imgRect.left) * scaleX),
+        y: Math.round((top - imgRect.top) * scaleY),
+        w: Math.round((right - left) * scaleX),
+        h: Math.round((bottom - top) * scaleY)
+      };
+      $("btnClearCrop").style.display = "inline-block";
+      $("imgDim").textContent = `选区: ${state.cropRect.w} × ${state.cropRect.h} px`;
+      processImage();
+      toast("已截取局部区域并独立完成矢量化");
+    } else {
+      $("cropBox").style.display = "none";
+    }
+  }
+  state.isDragging = false;
+});
 
 // 控件联动
 $("modeSelect").onchange = e => {
@@ -413,7 +602,54 @@ $("chkRemoveWhite").onchange = processImage;
 $("chkDenoise").onchange = processImage;
 $("chkInvert").onchange = processImage;
 
+// ==========================================
+// 边缘泛洪算法：仅将连通到画布边缘的纯白背景置为透明，保护内部白色
+// ==========================================
+function floodFillExteriorWhiteToTransparent(imgData) {
+  const w = imgData.width, h = imgData.height, d = imgData.data;
+  const visited = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0, tail = 0;
+
+  const isNearWhite = idx => {
+    const p = idx * 4;
+    return d[p] > 238 && d[p + 1] > 238 && d[p + 2] > 238;
+  };
+
+  // 将四条边缘的近似纯白像素入队
+  for (let x = 0; x < w; x++) {
+    const topIdx = x, botIdx = (h - 1) * w + x;
+    if (isNearWhite(topIdx) && !visited[topIdx]) { visited[topIdx] = 1; queue[tail++] = topIdx; }
+    if (isNearWhite(botIdx) && !visited[botIdx]) { visited[botIdx] = 1; queue[tail++] = botIdx; }
+  }
+  for (let y = 0; y < h; y++) {
+    const leftIdx = y * w, rightIdx = y * w + (w - 1);
+    if (isNearWhite(leftIdx) && !visited[leftIdx]) { visited[leftIdx] = 1; queue[tail++] = leftIdx; }
+    if (isNearWhite(rightIdx) && !visited[rightIdx]) { visited[rightIdx] = 1; queue[tail++] = rightIdx; }
+  }
+
+  while (head < tail) {
+    const idx = queue[head++];
+    d[idx * 4 + 3] = 0; // 设为完全透明
+    const x = idx % w, y = (idx / w) | 0;
+    const neighbors = [
+      y > 0 ? idx - w : -1,
+      y < h - 1 ? idx + w : -1,
+      x > 0 ? idx - 1 : -1,
+      x < w - 1 ? idx + 1 : -1
+    ];
+    for (const n of neighbors) {
+      if (n >= 0 && !visited[n] && isNearWhite(n)) {
+        visited[n] = 1;
+        queue[tail++] = n;
+      }
+    }
+  }
+}
+
+// ==========================================
 // 核心处理管线
+// ==========================================
 function processImage() {
   if (!state.img) return;
   const mode = $("modeSelect").value;
@@ -423,8 +659,14 @@ function processImage() {
   const denoise = $("chkDenoise").checked;
   const invert = $("chkInvert").checked;
 
-  // 1. 低分辨率自动超分放大（保护小图文字细节），超大图限制上限
-  let w = state.img.width, h = state.img.height;
+  // 确定源裁切区域（全图或框选局部）
+  const sx = state.cropRect ? state.cropRect.x : 0;
+  const sy = state.cropRect ? state.cropRect.y : 0;
+  const sw = state.cropRect ? state.cropRect.w : state.img.width;
+  const sh = state.cropRect ? state.cropRect.h : state.img.height;
+
+  // 低分辨率自动超分放大（保护小图文字细节），超大图限制上限
+  let w = sw, h = sh;
   const minSide = Math.min(w, h);
   if (minSide < 600) {
     const upScale = Math.min(3, Math.ceil(750 / minSide));
@@ -441,7 +683,7 @@ function processImage() {
   ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(state.img, 0, 0, w, h);
+  ctx.drawImage(state.img, sx, sy, sw, sh, 0, 0, w, h);
 
   const imgData = ctx.getImageData(0, 0, w, h);
   const d = imgData.data;
@@ -450,28 +692,32 @@ function processImage() {
   if (invert) {
     for (let i = 0; i < d.length; i += 4) {
       d[i] = 255 - d[i];
-      d[i+1] = 255 - d[i+1];
-      d[i+2] = 255 - d[i+2];
+      d[i + 1] = 255 - d[i + 1];
+      d[i + 2] = 255 - d[i + 2];
     }
   }
 
   // 书法模式做对比度增强与杂色清理
   if (mode === "calligraphy") {
     for (let i = 0; i < d.length; i += 4) {
-      const lum = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
       const v = lum < 155 ? 0 : 255;
-      d[i] = d[i+1] = d[i+2] = v;
+      d[i] = d[i + 1] = d[i + 2] = v;
     }
+  }
+
+  // 智能边缘去白底（仅将外围连通白底置为 alpha=0，完整保留内部白色图形）
+  if (removeWhite) {
+    floodFillExteriorWhiteToTransparent(imgData);
   }
   ctx.putImageData(imgData, 0, 0);
 
-  // 调用 ImageTracer 进行高精度多色/单色矢量化
   if (typeof ImageTracer !== "undefined") {
     const ltres = mode === "calligraphy"
-      ? 0.4 + (depth / 100) * 1.6      // 书法直线拟合容差克制
-      : 0.5 + (depth / 100) * 3.5;     // 图形直线纠偏力度
+      ? 0.4 + (depth / 100) * 1.6
+      : 0.5 + (depth / 100) * 3.5;
     const qtres = mode === "calligraphy"
-      ? 0.4 + (depth / 100) * 1.6      // 书法曲线拟合容差克制
+      ? 0.4 + (depth / 100) * 1.6
       : 0.5 + (depth / 100) * 3.5;
     const pathomit = denoise
       ? (mode === "calligraphy" ? Math.max(4, Math.round(depth * 0.25)) : Math.max(8, Math.round(depth * 0.6)))
@@ -481,13 +727,13 @@ function processImage() {
       ltres: ltres,
       qtres: qtres,
       pathomit: pathomit,
-      rightangleenhance: mode === "calligraphy", // 书法开启直角/顿挫增强
+      rightangleenhance: mode === "calligraphy",
       colorsampling: mode === "calligraphy" ? 0 : 2,
       numberofcolors: mode === "calligraphy" ? 2 : colorCount,
       mincolorratio: 0,
       colorquantcycles: 3,
       layering: 0,
-      strokewidth: 0.5, // 微量描边消除相邻色块间的白缝
+      strokewidth: 0.5,
       linefilter: depth > 40,
       scale: 1,
       roundcoords: 2,
@@ -497,7 +743,7 @@ function processImage() {
 
     let svgStr = ImageTracer.imagedataToSVG(imgData, options);
 
-    // 解析并清理纯白背景路径
+    // 解析并剔除透明路径（opacity="0" 或 rgba(...,0)）
     const parser = new DOMParser();
     const doc = parser.parseFromString(svgStr, "image/svg+xml");
     const svgEl = doc.querySelector("svg");
@@ -505,12 +751,11 @@ function processImage() {
 
     let keptCount = 0;
     paths.forEach(p => {
+      const opacity = parseFloat(p.getAttribute("opacity") || "1");
       const fill = p.getAttribute("fill") || "";
-      const rgb = fill.match(/\d+/g);
-      if (removeWhite && rgb && parseInt(rgb[0]) > 242 && parseInt(rgb[1]) > 242 && parseInt(rgb[2]) > 242) {
+      if (opacity === 0 || fill.includes("rgba") && fill.endsWith(",0)")) {
         p.remove();
       } else {
-        // 让同色微量描边填补色块接缝，防止导出 AI 后出现白线
         p.setAttribute("stroke", fill);
         p.setAttribute("stroke-width", "0.4");
         p.setAttribute("stroke-linejoin", "round");
@@ -518,17 +763,15 @@ function processImage() {
       }
     });
 
-    svgEl.style.background = "#ffffff";
     svgEl.style.borderRadius = "4px";
-    svgEl.style.boxShadow = "0 4px 20px rgba(0,0,0,0.4)";
-
     state.svgWidth = w;
     state.svgHeight = h;
     state.currentSvgString = new XMLSerializer().serializeToString(svgEl);
 
     $("svgContainer").innerHTML = state.currentSvgString;
-    $("pathStat").textContent = `路径: ${keptCount} 条 | 分辨率采样: ${w}×${h}`;
+    $("pathStat").textContent = `路径: ${keptCount} 条 | 采样: ${w}×${h}`;
     $("btnExportAI").disabled = keptCount === 0;
+    $("btnExportPNG").disabled = keptCount === 0;
     applyTransform();
   } else {
     toast("矢量化引擎加载中，请检查网络或刷新页面");
@@ -536,8 +779,48 @@ function processImage() {
 }
 
 // ==========================================
+// 导出透明底高清 PNG (支持 1x / 2x / 4x 倍率)
+// ==========================================
+$("btnExportPNG").onclick = () => {
+  if (!state.currentSvgString) return;
+  const scale = parseInt($("pngScale").value, 10) || 2;
+  const targetW = state.svgWidth * scale;
+  const targetH = state.svgHeight * scale;
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(state.currentSvgString, "image/svg+xml");
+  const svgEl = doc.querySelector("svg");
+  svgEl.setAttribute("width", targetW);
+  svgEl.setAttribute("height", targetH);
+  const serialized = new XMLSerializer().serializeToString(svgEl);
+
+  const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
+
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    URL.revokeObjectURL(url);
+
+    canvas.toBlob(pngBlob => {
+      const suffix = state.cropRect ? "_局部" : "";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(pngBlob);
+      a.download = `${state.fileName}${suffix}_透明_${scale}x.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast(`已导出透明底 PNG (${targetW}×${targetH}px)`);
+    }, "image/png");
+  };
+  img.src = url;
+};
+
+// ==========================================
 // 导出 Adobe Illustrator (.ai) 纯矢量文件
-// 支持多色填充 + SVG M/L/Q/C/Z 全指令转 PDF 矢量流
 // ==========================================
 $("btnExportAI").onclick = () => {
   if (!state.currentSvgString) return;
@@ -570,7 +853,6 @@ $("btnExportAI").onclick = () => {
         cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
         stream += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
       } else if (cmd === "Q") {
-        // 二次贝塞尔曲线升阶为标准三次贝塞尔曲线写入 AI/PDF
         const qx = parseFloat(tokens[i++]), qy = parseFloat(tokens[i++]);
         const ex = parseFloat(tokens[i++]), ey = parseFloat(tokens[i++]);
         const c1x = cx + (2/3) * (qx - cx), c1y = cy + (2/3) * (qy - cy);
@@ -604,13 +886,14 @@ $("btnExportAI").onclick = () => {
   for (let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
   pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
 
+  const suffix = state.cropRect ? "_局部" : "";
   const blob = new Blob([pdf], { type: "application/postscript" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `${state.fileName}_矢量.ai`;
+  a.download = `${state.fileName}${suffix}_矢量.ai`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`已成功导出多色矢量文件：${state.fileName}_矢量.ai`);
+  toast(`已导出多色矢量文件：${state.fileName}${suffix}_矢量.ai`);
 };
 </script>
 </body>
