@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>墨矢工坊 · Vector Studio (.AI)</title>
+<style>
+  :root {
+    --bg-main: #0d0f12;
+    --bg-panel: #14171c;
+    --bg-card: #1b1f26;
+    --border: #2a2f3a;
+    --accent: #38bdf8;
+    --accent-hover: #0ea5e9;
+    --text-main: #e2e8f0;
+    --text-muted: #8b949e;
+    --danger: #f43f5e;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 54px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: 0.5px; }
+  .brand .badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: monospace;
+  }
+  .header-actions { display: flex; gap: 10px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+  button.primary {
+    background: var(--accent);
+    color: #090d16;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .workspace { flex: 1; display: flex; overflow: hidden; }
+  .canvas-area {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    background: var(--bg-main);
+  }
+  .pane {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .pane-header {
+    height: 36px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.01);
+  }
+  .pane-header span.stat { color: var(--accent); font-family: monospace; }
+  .viewport {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image: radial-gradient(#232832 1px, transparent 1px);
+    background-size: 16px 16px;
+    cursor: grab;
+  }
+  .viewport:active { cursor: grabbing; }
+  .viewport img, .viewport svg {
+    max-width: 90%;
+    max-height: 90%;
+    transform-origin: center center;
+    transition: transform 0.05s linear;
+    pointer-events: none;
+  }
+  .drop-hint {
+    position: absolute;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.8;
+    pointer-events: none;
+  }
+  .drop-hint strong { color: var(--accent); display: block; font-size: 15px; margin-bottom: 4px; }
+
+  aside {
+    width: 300px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .control-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  select {
+    width: 100%;
+    background: var(--bg-main);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+
+  .slider-row { display: flex; flex-direction: column; gap: 6px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 13px; }
+  .slider-label span.val { color: var(--accent); font-family: monospace; font-weight: 600; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .toggle-row small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .guide-box {
+    background: rgba(56, 189, 248, 0.05);
+    border: 1px solid rgba(56, 189, 248, 0.15);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .guide-box b { color: var(--text-main); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 320px;
+    background: var(--bg-card);
+    border: 1px solid var(--accent);
+    color: var(--text-main);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>墨矢工坊 · VECTOR STUDIO</span>
+    <span class="badge">PURE LOCAL · .AI ENGINE</span>
+  </div>
+  <div class="header-actions">
+    <input type="file" id="fileInput" accept="image/*" hidden />
+    <button id="btnOpen">📂 导入位图</button>
+    <button id="btnResetZoom">⟲ 重置视图</button>
+    <button id="btnExportAI" class="primary" disabled>⬇ 导出 Adobe Illustrator (.ai)</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="canvas-area">
+    <!-- 左侧原图 -->
+    <div class="pane" id="origPane">
+      <div class="pane-header">
+        <span>原始位图参考 (支持直接拖入图片)</span>
+        <span class="stat" id="imgDim">-- × --</span>
+      </div>
+      <div class="viewport" id="origViewport">
+        <div class="drop-hint" id="dropHint">
+          <strong>将图片拖拽至此区域</strong>
+          支持 PNG / JPG / WEBP / BMP<br/>全本地浏览器运算 · 零数据上传
+        </div>
+        <img id="origPreview" style="display:none;" />
+      </div>
+    </div>
+
+    <!-- 右侧矢量预览 -->
+    <div class="pane" id="vecPane">
+      <div class="pane-header">
+        <span>矢量路径预览 (滚轮无级放大 / 拖拽平移)</span>
+        <span class="stat" id="pathStat">路径: 0 条 | 节点: 0</span>
+      </div>
+      <div class="viewport" id="vecViewport">
+        <div id="svgContainer" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div>
+      <div class="section-title">1. 描摹模式与算法</div>
+      <div class="control-group">
+        <select id="modeSelect">
+          <option value="calligraphy">书法水墨（克制保真 · 锁死笔锋顿挫）</option>
+          <option value="graphic">彩色/徽标（自动纠偏 · 消除碎线）</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">2. 智能预处理开关</div>
+      <div class="control-group">
+        <label class="toggle-row">
+          <div>
+            <span>背景杂色一键剔除</span>
+            <small>自动过滤宣纸底灰与孤立噪点碎线</small>
+          </div>
+          <input type="checkbox" id="chkDenoise" checked />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <span>反白提取 (黑底白字反转)</span>
+            <small>适用于碑帖拓片、深色底稿提取</small>
+          </div>
+          <input type="checkbox" id="chkInvert" />
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">3. 自动纠偏动态深度</div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>平滑与纠偏力度</span>
+            <span class="val" id="depthVal">25%</span>
+          </div>
+          <input type="range" id="depthSlider" min="0" max="100" value="25" />
+        </div>
+        <div class="guide-box">
+          <b>0%~25% (克制写实)：</b>保留毛笔枯笔飞白与尖锐锋芒，极少改动原轮廓。<br/>
+          <b>30%~65% (日常平衡)：</b>吞并边缘锯齿毛刺，适度拉顺抖动线条。<br/>
+          <b>70%~100% (几何纠偏)：</b>强力简化锚点，自动拉直微曲波浪线。
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;">
+      <div class="guide-box" style="border-color: var(--border); background: var(--bg-card);">
+        💡 导出的 <b>.ai</b> 文件内置标准矢量路径流，拖入 Adobe Illustrator 可直接解散编组、调节锚点手柄与填色。
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="workCanvas" hidden></canvas>
+
+<script>
+// ==========================================
+// 状态管理与 DOM 引用
+// ==========================================
+const state = {
+  img: null,
+  fileName: "vector_art",
+  svgData: null, // { width, height, paths: [{ d, fill }] }
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  isDragging: false,
+  startX: 0,
+  startY: 0
+};
+
+const $ = id => document.getElementById(id);
+const toast = msg => {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+};
+
+// ==========================================
+// 1. 图像加载与拖拽交互
+// ==========================================
+$("btnOpen").onclick = () => $("fileInput").click();
+$("fileInput").onchange = e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+};
+
+document.body.addEventListener("dragover", e => e.preventDefault());
+document.body.addEventListener("drop", e => {
+  e.preventDefault();
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+function loadFile(file) {
+  if (!file.type.startsWith("image/")) return toast("请导入有效的图片文件");
+  state.fileName = file.name.replace(/\.[^/.]+$/, "");
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      state.img = img;
+      $("origPreview").src = ev.target.result;
+      $("origPreview").style.display = "block";
+      $("dropHint").style.display = "none";
+      $("imgDim").textContent = `${img.width} × ${img.height} px`;
+      resetTransform();
+      processImage();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ==========================================
+// 2. 画布无级缩放与平移联动
+// ==========================================
+function applyTransform() {
+  const t = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  $("origPreview").style.transform = t;
+  const svgEl = $("svgContainer").querySelector("svg");
+  if (svgEl) svgEl.style.transform = t;
+}
+
+function resetTransform() {
+  state.zoom = 1; state.panX = 0; state.panY = 0;
+  applyTransform();
+}
+$("btnResetZoom").onclick = resetTransform;
+
+[$("origViewport"), $("vecViewport")].forEach(vp => {
+  vp.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
+    applyTransform();
+  }, { passive: false });
+
+  vp.addEventListener("mousedown", e => {
+    state.isDragging = true;
+    state.startX = e.clientX - state.panX;
+    state.startY = e.clientY - state.panY;
+  });
+});
+
+window.addEventListener("mousemove", e => {
+  if (!state.isDragging) return;
+  state.panX = e.clientX - state.startX;
+  state.panY = e.clientY - state.startY;
+  applyTransform();
+});
+window.addEventListener("mouseup", () => state.isDragging = false);
+
+// ==========================================
+// 3. 参数监听
+// ==========================================
+$("depthSlider").oninput = e => $("depthVal").textContent = `${e.target.value}%`;
+$("depthSlider").onchange = processImage;
+$("modeSelect").onchange = processImage;
+$("chkDenoise").onchange = processImage;
+$("chkInvert").onchange = processImage;
+
+// ==========================================
+// 4. 核心算法：图像预处理 + 克制矢量化引擎
+// ==========================================
+function processImage() {
+  if (!state.img) return;
+  const mode = $("modeSelect").value;
+  const depth = parseInt($("depthSlider").value, 10);
+  const denoise = $("chkDenoise").checked;
+  const invert = $("chkInvert").checked;
+
+  // 限制最大处理边长以保证毫秒级响应
+  const maxDim = 1000;
+  let w = state.img.width, h = state.img.height;
+  if (w > maxDim || h > maxDim) {
+    const ratio = Math.min(maxDim / w, maxDim / h);
+    w = Math.round(w * ratio);
+    h = Math.round(h * ratio);
+  }
+
+  const canvas = $("workCanvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(state.img, 0, 0, w, h);
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  // 灰度化 & 反白处理
+  const gray = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    let lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    if (invert) lum = 255 - lum;
+    gray[i] = lum;
+  }
+
+  // Otsu 大津法自动计算最佳纸墨分离阈值
+  const threshold = computeOtsuThreshold(gray);
+
+  // 生成二值掩码 (1 = 前景墨迹, 0 = 背景)
+  let mask = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    mask[i] = gray[i] < threshold ? 1 : 0;
+  }
+
+  // 一键背景杂色剔除（基于连通域面积过滤孤立噪点）
+  if (denoise) {
+    const minArea = mode === "calligraphy"
+      ? Math.max(2, Math.round(depth * 0.15))   // 书法模式极度克制，保留飞白微粒
+      : Math.max(4, Math.round(depth * 0.45));  // 图形模式强力清扫碎点
+    mask = removeSpeckles(mask, w, h, minArea);
+  }
+
+  // 轮廓提取（Moore-Neighbor 边界追踪）+ 动态纠偏拟合
+  const rawContours = traceContours(mask, w, h);
+  const paths = [];
+  let totalNodes = 0;
+
+  // 根据深度动态计算道格拉斯-普克简化容差与贝塞尔平滑张力
+  const simplifyEps = mode === "calligraphy"
+    ? 0.35 + (depth / 100) * 1.45   // 书法模式：容差克制 (0.35 ~ 1.8px)，保住笔锋转折
+    : 0.60 + (depth / 100) * 3.20;  // 图形模式：强力拉直纠偏 (0.60 ~ 3.8px)
+
+  const tension = mode === "calligraphy"
+    ? 0.15 + (depth / 100) * 0.25   // 书法转折更挺拔
+    : 0.25 + (depth / 100) * 0.40;  // 图形曲线更圆润
+
+  const cornerAngle = mode === "calligraphy" ? 115 : 135; // 锐角保护阈值(度)
+
+  if (mode === "calligraphy") {
+    // 书法模式合并为单色复合路径（支持镂空孔洞 evenodd）
+    const dParts = [];
+    for (const pts of rawContours) {
+      if (pts.length < 4) continue;
+      const simplified = douglasPeucker(pts, simplifyEps);
+      if (simplified.length < 3) continue;
+      totalNodes += simplified.length;
+      dParts.push(pointsToSmoothPath(simplified, tension, cornerAngle));
+    }
+    if (dParts.length > 0) {
+      paths.push({ d: dParts.join(" "), fill: "#111111" });
+    }
+  } else {
+    // 彩色/图形模式：按局部主色采样分层生成独立矢量色块
+    for (const pts of rawContours) {
+      if (pts.length < 4) continue;
+      const simplified = douglasPeucker(pts, simplifyEps);
+      if (simplified.length < 3) continue;
+      totalNodes += simplified.length;
+      const color = sampleContourColor(pts, data, w, invert);
+      paths.push({ d: pointsToSmoothPath(simplified, tension, cornerAngle), fill: color });
+    }
+  }
+
+  state.svgData = { width: w, height: h, paths };
+  renderSVGPreview();
+  $("pathStat").textContent = `路径: ${rawContours.length} 条 | 锚点: ${totalNodes}`;
+  $("btnExportAI").disabled = paths.length === 0;
+}
+
+// Otsu 大津法阈值
+function computeOtsuThreshold(gray) {
+  const hist = new Int32Array(256);
+  for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+  let total = gray.length, sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, maxVar = 0, thresh = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (wB === 0) continue;
+    const wF = total - wB;
+    if (wF === 0) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB;
+    const mF = (sum - sumB) / wF;
+    const varBetween = wB * wF * (mB - mF) * (mB - mF);
+    if (varBetween > maxVar) { maxVar = varBetween; thresh = t; }
+  }
+  return thresh;
+}
+
+// 连通域过滤（剔除孤立噪点碎线）
+function removeSpeckles(mask, w, h, minArea) {
+  const visited = new Uint8Array(w * h);
+  const out = new Uint8Array(mask);
+  const stack = new Int32Array(w * h);
+
+  for (let i = 0; i < w * h; i++) {
+    if (out[i] === 1 && !visited[i]) {
+      let top = 0;
+      stack[top++] = i;
+      visited[i] = 1;
+      const comp = [];
+      while (top > 0) {
+        const idx = stack[--top];
+        comp.push(idx);
+        const x = idx % w, y = (idx / w) | 0;
+        const neighbors = [
+          y > 0 ? idx - w : -1,
+          y < h - 1 ? idx + w : -1,
+          x > 0 ? idx - 1 : -1,
+          x < w - 1 ? idx + 1 : -1
+        ];
+        for (const n of neighbors) {
+          if (n >= 0 && out[n] === 1 && !visited[n]) {
+            visited[n] = 1;
+            stack[top++] = n;
+          }
+        }
+      }
+      if (comp.length < minArea) {
+        for (const idx of comp) out[idx] = 0;
+      }
+    }
+  }
+  return out;
+}
+
+// 边界轮廓追踪
+function traceContours(mask, w, h) {
+  const contours = [];
+  const edgeVisited = new Uint8Array(w * h);
+  const dirs = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (mask[idx] === 1 && mask[idx - 1] === 0 && !edgeVisited[idx]) {
+        const pts = [];
+        let cx = x, cy = y, dir = 0;
+        let steps = 0, maxSteps = w * h;
+        do {
+          edgeVisited[cy * w + cx] = 1;
+          pts.push({ x: cx, y: cy });
+          let found = false;
+          for (let i = 0; i < 8; i++) {
+            const nd = (dir + 6 + i) % 8;
+            const nx = cx + dirs[nd][0], ny = cy + dirs[nd][1];
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && mask[ny * w + nx] === 1) {
+              cx = nx; cy = ny; dir = nd; found = true;
+              break;
+            }
+          }
+          if (!found) break;
+          steps++;
+        } while ((cx !== x || cy !== y) && steps < maxSteps);
+        if (pts.length >= 4) contours.push(pts);
+      }
+    }
+  }
+  return contours;
+}
+
+// 道格拉斯-普克多边形抽稀（核心防碎线纠偏）
+function douglasPeucker(pts, eps) {
+  if (pts.length <= 2) return pts;
+  let maxDist = 0, index = 0;
+  const end = pts.length - 1;
+  for (let i = 1; i < end; i++) {
+    const d = pointLineDist(pts[i], pts[0], pts[end]);
+    if (d > maxDist) { maxDist = d; index = i; }
+  }
+  if (maxDist > eps) {
+    const left = douglasPeucker(pts.slice(0, index + 1), eps);
+    const right = douglasPeucker(pts.slice(index), eps);
+    return left.slice(0, -1).concat(right);
+  }
+  return [pts[0], pts[end]];
+}
+
+function pointLineDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (dx === 0 && dy === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
+  const projX = a.x + t * dx, projY = a.y + t * dy;
+  return Math.hypot(p.x - projX, p.y - projY);
+}
+
+// 带尖角保护的 Catmull-Rom -> 三次贝塞尔曲线拟合（保留书法顿挫锐度）
+function pointsToSmoothPath(pts, tension, cornerAngleDeg) {
+  const n = pts.length;
+  if (n < 3) return "";
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  const radThresh = (cornerAngleDeg * Math.PI) / 180;
+
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+
+    // 计算拐角夹角，若为书法锐利顿挫则保持尖角不圆滑
+    const ang1 = Math.atan2(p1.y - p0.y, p1.x - p0.x) - Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    const isSharp1 = Math.abs(Math.sin(ang1)) > Math.sin(radThresh);
+
+    const t1 = isSharp1 ? 0.02 : tension;
+    const cp1x = p1.x + (p2.x - p0.x) * t1;
+    const cp1y = p1.y + (p2.y - p0.y) * t1;
+    const cp2x = p2.x - (p3.x - p1.x) * t1;
+    const cp2y = p2.y - (p3.y - p1.y) * t1;
+
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d + " Z";
+}
+
+function sampleContourColor(pts, data, w, invert) {
+  let r = 0, g = 0, b = 0, cnt = 0;
+  for (let i = 0; i < pts.length; i += Math.max(1, (pts.length / 8) | 0)) {
+    const idx = (pts[i].y * w + pts[i].x) * 4;
+    r += data[idx]; g += data[idx + 1]; b += data[idx + 2]; cnt++;
+  }
+  r = Math.round(r / cnt); g = Math.round(g / cnt); b = Math.round(b / cnt);
+  if (invert) { r = 255 - r; g = 255 - g; b = 255 - b; }
+  return `#${[r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function renderSVGPreview() {
+  const { width, height, paths } = state.svgData;
+  const pathTags = paths.map(p => `<path d="${p.d}" fill="${p.fill}" fill-rule="evenodd"/>`).join("");
+  $("svgContainer").innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" style="background:#ffffff;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,0.4);">
+      ${pathTags}
+    </svg>`;
+  applyTransform();
+}
+
+// ==========================================
+// 5. 原生纯矢量 PDF 1.4 / Adobe Illustrator (.ai) 封装器
+// ==========================================
+$("btnExportAI").onclick = () => {
+  if (!state.svgData) return;
+  const { width, height, paths } = state.svgData;
+  let stream = "";
+
+  for (const p of paths) {
+    const hex = p.fill.replace("#", "");
+    const r = (parseInt(hex.slice(0, 2), 16) / 255).toFixed(3);
+    const g = (parseInt(hex.slice(2, 4), 16) / 255).toFixed(3);
+    const b = (parseInt(hex.slice(4, 6), 16) / 255).toFixed(3);
+    stream += `${r} ${g} ${b} rg\n`;
+
+    // 将 SVG path 指令转换为 PDF 矢量操作符 (m, c, h, f*)
+    const tokens = p.d.match(/[MCZ]|[-+]?[0-9]*\.?[0-9]+/g);
+    if (!tokens) continue;
+    let i = 0;
+    while (i < tokens.length) {
+      const cmd = tokens[i++];
+      if (cmd === "M") {
+        const x = parseFloat(tokens[i++]);
+        const y = height - parseFloat(tokens[i++]); // PDF 坐标系 Y 轴向上翻转
+        stream += `${x.toFixed(2)} ${y.toFixed(2)} m\n`;
+      } else if (cmd === "C") {
+        const x1 = parseFloat(tokens[i++]), y1 = height - parseFloat(tokens[i++]);
+        const x2 = parseFloat(tokens[i++]), y2 = height - parseFloat(tokens[i++]);
+        const x3 = parseFloat(tokens[i++]), y3 = height - parseFloat(tokens[i++]);
+        stream += `${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)} ${x3.toFixed(2)} ${y3.toFixed(2)} c\n`;
+      } else if (cmd === "Z") {
+        stream += `h\n`;
+      }
+    }
+    stream += `f*\n`;
+  }
+
+  // 构建标准 PDF 1.4 字节流（Illustrator 原生兼容）
+  const objs = [
+    `1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj`,
+    `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj`,
+    `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents 4 0 R >> endobj`,
+    `4 0 obj << /Length ${stream.length} >> stream\n${stream}endstream endobj`
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const obj of objs) {
+    offsets.push(pdf.length);
+    pdf += obj + "\n";
+  }
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const blob = new Blob([pdf], { type: "application/postscript" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.fileName}_矢量.ai`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`已成功导出：${state.fileName}_矢量.ai`);
+};
+</script>
+</body>
+</html>
