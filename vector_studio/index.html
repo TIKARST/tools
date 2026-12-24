@@ -489,6 +489,36 @@ const DEFAULT_PROXY_URL = "http://127.0.0.1:8787";
 const OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags";
 const DEFAULT_AI_MODEL = "gemma4-e4b:latest";
 
+// 统一驱动黑白书法与彩色图形的动态参数表（手感一致、预处理互不冲突）
+const TRACE_PROFILES = {
+  calligraphy: {
+    // 书法水墨：允许在二值化前轻微模糊，彻底抹平毛边和锯齿
+    preBlurMax: 3.0,        // 0 ~ 3.0px
+    ltresBase: 0.4,
+    ltresRange: 6.0,        // 0% -> 0.4, 100% -> 6.4
+    qtresBase: 0.4,
+    qtresRange: 6.0,        // 0% -> 0.4, 100% -> 6.4
+    pathomitMin: 4,
+    pathomitScale: 0.8,     // 100% 时过滤面积 < 80 的碎点
+    lineFilterAt: 30,
+    blurRadiusMax: 2,
+    rightAngleEnhance: false
+  },
+  graphic: {
+    // 彩色图形：禁止 Canvas RGB 模糊（防止相邻色块混色出杂边），靠抽稀阈值与去碎点精修
+    preBlurMax: 0,
+    ltresBase: 0.5,
+    ltresRange: 4.5,        // 0% -> 0.5, 100% -> 5.0
+    qtresBase: 0.5,
+    qtresRange: 4.5,        // 0% -> 0.5, 100% -> 5.0
+    pathomitMin: 8,
+    pathomitScale: 0.75,    // 100% 时过滤小杂点
+    lineFilterAt: 35,
+    blurRadiusMax: 1,       // 仅高强度时轻微平滑，避免色块边缘发糊
+    rightAngleEnhance: false
+  }
+};
+
 const state = {
   img: null,
   fileName: "vector_art",
@@ -864,7 +894,9 @@ function processImage() {
   setAiStatus("可选功能：需本地运行 start_svg_proxy.bat");
 
   const mode = $("modeSelect").value;
+  const profile = TRACE_PROFILES[mode] || TRACE_PROFILES.graphic;
   const depth = parseInt($("depthSlider").value, 10);
+  const ratio = depth / 100;
   const colorCount = parseInt($("colorCountSlider").value, 10);
   const removeWhite = $("chkRemoveWhite").checked;
   const denoise = $("chkDenoise").checked;
@@ -892,7 +924,15 @@ function processImage() {
   ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
+
+  // 1. 绘图预处理（仅 profile 允许模糊时才启用，彩色模式禁止 RGB 模糊防串色）
+  if (profile.preBlurMax > 0 && ratio > 0) {
+    ctx.filter = `blur(${(ratio * profile.preBlurMax).toFixed(1)}px)`;
+  } else {
+    ctx.filter = "none";
+  }
   ctx.drawImage(state.img, sx, sy, sw, sh, 0, 0, w, h);
+  ctx.filter = "none";
 
   const imgData = ctx.getImageData(0, 0, w, h);
   const d = imgData.data;
@@ -917,22 +957,20 @@ function processImage() {
   ctx.putImageData(imgData, 0, 0);
 
   if (typeof ImageTracer !== "undefined") {
-    const ltres = mode === "calligraphy" ? 0.4 + (depth / 100) * 1.6 : 0.5 + (depth / 100) * 3.5;
-    const qtres = mode === "calligraphy" ? 0.4 + (depth / 100) * 1.6 : 0.5 + (depth / 100) * 3.5;
-    const pathomit = denoise
-      ? (mode === "calligraphy" ? Math.max(4, Math.round(depth * 0.25)) : Math.max(8, Math.round(depth * 0.6)))
-      : 1;
-
     const options = {
-      ltres, qtres, pathomit,
-      rightangleenhance: mode === "calligraphy",
+      ltres: profile.ltresBase + ratio * profile.ltresRange,
+      qtres: profile.qtresBase + ratio * profile.qtresRange,
+      pathomit: denoise ? Math.max(profile.pathomitMin, Math.round(depth * profile.pathomitScale)) : 1,
+      rightangleenhance: profile.rightAngleEnhance,
       colorsampling: mode === "calligraphy" ? 0 : 2,
       numberofcolors: mode === "calligraphy" ? 2 : colorCount,
       mincolorratio: 0,
       colorquantcycles: 3,
       layering: 0,
       strokewidth: 0.5,
-      linefilter: depth > 40,
+      linefilter: depth > profile.lineFilterAt,
+      blurradius: ratio > 0.4 ? Math.round(ratio * profile.blurRadiusMax) : 0,
+      blurdelta: 20,
       scale: 1,
       roundcoords: 2,
       viewbox: true,
