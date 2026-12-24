@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>墨矢工坊 · Vector Studio (.AI & 透明PNG)</title>
+<title>墨矢工坊 · Vector Studio v2 (.AI & 透明PNG)</title>
 <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
 <style>
   :root {
@@ -193,19 +193,19 @@
   .drop-hint strong { color: var(--accent); display: block; font-size: 15px; margin-bottom: 4px; }
 
   aside {
-    width: 300px;
+    width: 316px;
     flex-shrink: 0;
     background: var(--bg-panel);
     border-left: 1px solid var(--border);
-    padding: 16px;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     overflow-y: auto;
   }
   .section-title {
     font-size: 12px;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     color: var(--text-muted);
     margin-bottom: 6px;
     font-weight: 600;
@@ -217,7 +217,7 @@
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
   select, input[type="text"], textarea {
     width: 100%;
@@ -232,7 +232,7 @@
     user-select: text;
   }
   input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--accent); }
-  textarea { resize: vertical; min-height: 54px; line-height: 1.45; font-size: 12px; }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.45; font-size: 12px; }
   .slider-row { display: flex; flex-direction: column; gap: 6px; }
   .slider-label { display: flex; justify-content: space-between; font-size: 13px; }
   .slider-label span.val { color: var(--accent); font-family: monospace; font-weight: 600; }
@@ -244,12 +244,34 @@
     background: rgba(56, 189, 248, 0.05);
     border: 1px solid rgba(56, 189, 248, 0.15);
     border-radius: 6px;
-    padding: 10px;
-    font-size: 12px;
+    padding: 9px;
+    font-size: 11.5px;
     color: var(--text-muted);
-    line-height: 1.6;
+    line-height: 1.55;
   }
   .guide-box b { color: var(--text-main); }
+
+  .ops-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ops-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #bae6fd;
+  }
+  .ops-tag button {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    padding: 0 2px;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .ops-tag button:hover { color: #f87171; }
 
   .ai-config summary {
     cursor: pointer;
@@ -293,7 +315,7 @@
   .toast {
     position: fixed;
     bottom: 20px;
-    right: 320px;
+    right: 336px;
     background: var(--bg-card);
     border: 1px solid var(--accent);
     color: var(--text-main);
@@ -305,14 +327,14 @@
     transition: all 0.2s ease;
     pointer-events: none;
     z-index: 20;
-    max-width: min(440px, calc(100vw - 340px));
+    max-width: min(440px, calc(100vw - 360px));
     line-height: 1.45;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
   @media (max-width: 1100px) {
-    aside { width: 270px; padding: 12px; }
-    .toast { right: 290px; max-width: calc(100vw - 310px); }
+    aside { width: 280px; padding: 12px; }
+    .toast { right: 300px; max-width: calc(100vw - 320px); }
     .canvas-area { gap: 8px; padding: 8px; }
   }
   @media (max-width: 860px) {
@@ -330,7 +352,7 @@
 <header>
   <div class="brand">
     <span>墨矢工坊 · VECTOR STUDIO</span>
-    <span class="badge">ROI CROP · .AI &amp; TRANSPARENT PNG</span>
+    <span class="badge">v2 · JSON 切片 · .AI 描边与镂空</span>
   </div>
   <div class="header-actions">
     <input type="file" id="fileInput" accept="image/*" hidden />
@@ -364,7 +386,7 @@
       <div class="viewport" id="origViewport">
         <div class="drop-hint" id="dropHint">
           <strong>将图片拖拽至此区域</strong>
-          支持彩色插画 / 导视图标 / 书法水墨<br/>支持「框选局部」逐个提取 · 低分小图自动超分
+          支持彩色插画 / 导视图标 / 书法水墨 / 照片线稿<br/>支持「框选局部」逐个提取 · AI 口语化切片精修
         </div>
         <img id="origPreview" style="display:none;" />
         <div id="cropBox"></div>
@@ -401,7 +423,7 @@
     </div>
 
     <div>
-      <div class="section-title">2. 智能预处理与去底开关</div>
+      <div class="section-title">2. 智能预处理与去底开关（baseSvg 层）</div>
       <div class="control-group">
         <label class="toggle-row">
           <div>
@@ -424,6 +446,13 @@
           </div>
           <input type="checkbox" id="chkInvert" />
         </label>
+        <label class="toggle-row">
+          <div>
+            <span>照片边缘线稿提取 (Sobel)</span>
+            <small>先提取照片轮廓线再送入矢量化</small>
+          </div>
+          <input type="checkbox" id="chkEdgeLineart" />
+        </label>
       </div>
     </div>
 
@@ -438,17 +467,19 @@
           <input type="range" id="depthSlider" min="0" max="100" value="20" />
         </div>
         <div class="guide-box">
-          <b>0%~25% (克制保真)：</b>保留小字笔画与毛笔顿挫细节。<br/>
-          <b>30%~60% (日常平衡)：</b>消除锯齿毛刺，拉顺抖动边缘。<br/>
-          <b>70%~100% (几何纠偏)：</b>强力合并碎线，适合大色块图标。
+          <b>0%~25% (克制保真)：</b>保留小字笔画与毛笔顿挫。<br/>
+          <b>30%~60% (日常平衡)：</b>消除锯齿毛刺，拉顺边缘。<br/>
+          <b>70%~100% (几何纠偏)：</b>强力合并碎线，大色块图标。
         </div>
       </div>
     </div>
 
     <div>
-      <div class="section-title">4. AI 语义精修 SVG（本地 Ollama）</div>
+      <div class="section-title">4. AI 口语精修（JSON 切片 · 不冲突）</div>
       <div class="control-group">
-        <textarea id="aiPromptInput" placeholder="精修指令（可选，留空时自动按当前「彩色图形 / 书法水墨」模式带入默认语义精修提示词）"></textarea>
+        <textarea id="aiPromptInput" placeholder="直接说人话，例如：&#10;• 改成绿色空心线稿&#10;• 字里面镂空填充 20 个小三角形&#10;• 改成红色，外面加一圈 4px 白边&#10;• 照片转线稿，线条平滑一点"></textarea>
+
+        <div class="ops-tags" id="activeOpsTags"></div>
 
         <details class="ai-config" id="aiConfigDetails">
           <summary>本地服务配置</summary>
@@ -470,10 +501,10 @@
         </details>
 
         <div class="ai-btn-row">
-          <button id="btnAiRefine" class="primary" disabled>✨ AI 语义精修 SVG</button>
-          <button id="btnAiUndo" class="undo-btn" disabled title="恢复到 AI 精修前的原始描摹 SVG">撤销 AI 精修</button>
+          <button id="btnAiRefine" class="primary" disabled>✨ 执行口语精修</button>
+          <button id="btnAiUndo" class="undo-btn" disabled title="清空后置 AI 配方，恢复纯描摹底稿">清空精修</button>
         </div>
-        <div class="ai-status" id="aiStatusText">可选功能：需本地运行 start_svg_proxy.bat</div>
+        <div class="ai-status" id="aiStatusText">分层保护已开启：AI 不修改未提及的勾选开关</div>
       </div>
     </div>
   </aside>
@@ -483,59 +514,43 @@
 <canvas id="workCanvas" hidden></canvas>
 
 <script>
-const AI_REQUEST_TIMEOUT_MS = 180000;
-const AI_MAX_SVG_CHARS = 60000;
+const AI_INTENT_TIMEOUT_MS = 45000;
 const DEFAULT_PROXY_URL = "http://127.0.0.1:8787";
 const OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags";
 const DEFAULT_AI_MODEL = "gemma4-e4b:latest";
 
-// 统一驱动黑白书法与彩色图形的动态参数表（手感一致、预处理互不冲突）
 const TRACE_PROFILES = {
   calligraphy: {
-    // 书法水墨：允许在二值化前轻微模糊，彻底抹平毛边和锯齿
-    preBlurMax: 3.0,        // 0 ~ 3.0px
-    ltresBase: 0.4,
-    ltresRange: 6.0,        // 0% -> 0.4, 100% -> 6.4
-    qtresBase: 0.4,
-    qtresRange: 6.0,        // 0% -> 0.4, 100% -> 6.4
-    pathomitMin: 4,
-    pathomitScale: 0.8,     // 100% 时过滤面积 < 80 的碎点
-    lineFilterAt: 30,
-    blurRadiusMax: 2,
-    rightAngleEnhance: false
+    preBlurMax: 3.0, ltresBase: 0.4, ltresRange: 6.0,
+    qtresBase: 0.4, qtresRange: 6.0, pathomitMin: 4, pathomitScale: 0.8,
+    lineFilterAt: 30, blurRadiusMax: 2, rightAngleEnhance: false
   },
   graphic: {
-    // 彩色图形：禁止 Canvas RGB 模糊（防止相邻色块混色出杂边），靠抽稀阈值与去碎点精修
-    preBlurMax: 0,
-    ltresBase: 0.5,
-    ltresRange: 4.5,        // 0% -> 0.5, 100% -> 5.0
-    qtresBase: 0.5,
-    qtresRange: 4.5,        // 0% -> 0.5, 100% -> 5.0
-    pathomitMin: 8,
-    pathomitScale: 0.75,    // 100% 时过滤小杂点
-    lineFilterAt: 35,
-    blurRadiusMax: 1,       // 仅高强度时轻微平滑，避免色块边缘发糊
-    rightAngleEnhance: false
+    preBlurMax: 0, ltresBase: 0.5, ltresRange: 4.5,
+    qtresBase: 0.5, qtresRange: 4.5, pathomitMin: 8, pathomitScale: 0.75,
+    lineFilterAt: 35, blurRadiusMax: 1, rightAngleEnhance: false
   }
 };
 
+// ===== 核心三层状态分离 =====
 const state = {
   img: null,
   fileName: "vector_art",
   cropRect: null,
+  // 层 2：纯描摹底稿（只受 UI 勾选框 / 滑块 / 裁剪框影响，永不被后置 AI 污染）
+  baseSvgString: "",
+  basePathCount: 0,
+  // 层 3：后置矢量精修配方数组（JSON 切片）
+  vectorOps: [],
+  // 最终渲染与统一导出出口（baseSvgString + vectorOps -> currentSvgString）
   currentSvgString: "",
-  preAiSvgString: "",
-  preAiPathStat: "",
-  preAiWidth: 0,
-  preAiHeight: 0,
   svgWidth: 0,
   svgHeight: 0,
   zoom: 1, panX: 0, panY: 0,
   isDragging: false, startX: 0, startY: 0,
   isCropping: false, cropStartX: 0, cropStartY: 0,
   isAiRefining: false,
-  aiAbortController: null,
-  traceGeneration: 0
+  aiAbortController: null
 };
 
 const $ = id => document.getElementById(id);
@@ -552,17 +567,12 @@ const AI_STORAGE_KEYS = {
   proxyUrl: "vector_studio_ai_proxy_url",
   model: "vector_studio_ai_model"
 };
-function readStorage(key) {
-  try { return localStorage.getItem(key); } catch (_) { return null; }
-}
-function writeStorage(key, value) {
-  try { localStorage.setItem(key, value); } catch (_) {}
-}
+const readStorage = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const writeStorage = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 
 const savedUrl = readStorage(AI_STORAGE_KEYS.proxyUrl);
 let savedModel = readStorage(AI_STORAGE_KEYS.model);
 if (savedUrl) $("aiProxyUrl").value = savedUrl;
-// 自动清理旧的错误标签缓存
 if (savedModel === "gemma4:e4b") {
   savedModel = DEFAULT_AI_MODEL;
   writeStorage(AI_STORAGE_KEYS.model, savedModel);
@@ -574,10 +584,7 @@ $("aiProxyUrl").addEventListener("change", () => {
 });
 $("aiModelName").addEventListener("change", () => {
   const val = $("aiModelName").value.trim();
-  if (val) {
-    savedModel = val;
-    writeStorage(AI_STORAGE_KEYS.model, val);
-  }
+  if (val) { savedModel = val; writeStorage(AI_STORAGE_KEYS.model, val); }
 });
 
 function populateModelSelect(models) {
@@ -587,7 +594,6 @@ function populateModelSelect(models) {
     models.find(n => n.includes("gemma4-e4b")) ||
     models.find(n => n.includes("gemma4")) ||
     models[0];
-
   select.innerHTML = "";
   models.forEach(name => {
     const opt = document.createElement("option");
@@ -604,39 +610,25 @@ async function loadOllamaModels() {
   const select = $("aiModelName");
   if (!select) return;
   const proxyUrl = ($("aiProxyUrl").value || DEFAULT_PROXY_URL).trim().replace(/\/+$/, "");
-
-  // 优先走本地代理（无 CORS/PNA 问题），失败后再尝试直连 Ollama
   const sources = [
     { url: `${proxyUrl}/api/tags`, parse: d => (d.models || []).map(m => m.name).filter(Boolean) },
     { url: `${proxyUrl}/api/health`, parse: d => (d.installed_models || []).filter(Boolean) },
     { url: OLLAMA_TAGS_URL, parse: d => (d.models || []).map(m => m.name).filter(Boolean) }
   ];
-
   for (const src of sources) {
     try {
       const res = await fetch(src.url);
       if (!res.ok) continue;
       const data = await res.json();
       const models = src.parse(data);
-      if (models.length > 0) {
-        populateModelSelect(models);
-        return;
-      }
+      if (models.length > 0) { populateModelSelect(models); return; }
     } catch (_) {}
   }
-
   const fallback = savedModel || DEFAULT_AI_MODEL;
-  select.innerHTML = "";
-  const opt = document.createElement("option");
-  opt.value = fallback;
-  opt.textContent = `${fallback}（未扫描到列表）`;
-  select.appendChild(opt);
+  select.innerHTML = `<option value="${fallback}">${fallback}（未扫描到列表）</option>`;
 }
 
-$("btnRefreshModels").onclick = async () => {
-  toast("正在重新扫描本地 Ollama 模型...");
-  await loadOllamaModels();
-};
+$("btnRefreshModels").onclick = () => { toast("正在重新扫描本地 Ollama 模型..."); loadOllamaModels(); };
 window.addEventListener("DOMContentLoaded", loadOllamaModels);
 
 function setAiStatus(text, cls = "") {
@@ -645,21 +637,44 @@ function setAiStatus(text, cls = "") {
   el.className = "ai-status" + (cls ? " " + cls : "");
 }
 
-function clearAiUndoSnapshot() {
-  state.preAiSvgString = "";
-  state.preAiPathStat = "";
-  state.preAiWidth = 0;
-  state.preAiHeight = 0;
-  $("btnAiUndo").disabled = true;
-}
-
-function cancelPendingAiRequest() {
-  if (state.aiAbortController) {
-    try { state.aiAbortController.abort(); } catch (_) {}
-    state.aiAbortController = null;
+function describeOp(op) {
+  switch (op.op) {
+    case "recolor": return `改色 ${op.color}`;
+    case "toStroke": return `空心线稿 ${op.color} ${op.width}px${op.dash ? " 虚线" : ""}`;
+    case "addOutline": return `外轮廓 ${op.color} ${op.width}px`;
+    case "cutout": {
+      const map = { triangle: "三角", circle: "圆", square: "方块", diamond: "菱形", star: "星形" };
+      return `镂空 ${op.count}×${map[op.shape] || op.shape}`;
+    }
+    case "cleanSmall": return `清碎点<${op.minArea}`;
+    case "invertColors": return `矢量反色`;
+    default: return op.op;
   }
 }
 
+function renderOpTags() {
+  const container = $("activeOpsTags");
+  container.innerHTML = "";
+  state.vectorOps.forEach((op, idx) => {
+    const tag = document.createElement("span");
+    tag.className = "ops-tag";
+    const text = document.createTextNode(describeOp(op));
+    tag.appendChild(text);
+    const btn = document.createElement("button");
+    btn.textContent = "×";
+    btn.title = "移除这一条后置精修";
+    btn.onclick = () => {
+      state.vectorOps.splice(idx, 1);
+      renderOpTags();
+      renderFinalSvg();
+    };
+    tag.appendChild(btn);
+    container.appendChild(tag);
+  });
+  $("btnAiUndo").disabled = state.vectorOps.length === 0;
+}
+
+// ===== 导入与视图交互 =====
 $("btnOpen").onclick = () => $("fileInput").click();
 $("fileInput").onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); };
 document.body.addEventListener("dragover", e => e.preventDefault());
@@ -670,10 +685,11 @@ document.body.addEventListener("drop", e => {
 
 function loadFile(file) {
   if (!file.type.startsWith("image/")) return toast("请导入有效的图片文件");
-  cancelPendingAiRequest();
-  clearAiUndoSnapshot();
+  if (state.aiAbortController) { try { state.aiAbortController.abort(); } catch (_) {} }
   state.fileName = file.name.replace(/\.[^/.]+$/, "");
   state.cropRect = null;
+  state.vectorOps = [];
+  renderOpTags();
   $("cropBox").style.display = "none";
   $("btnClearCrop").style.display = "none";
 
@@ -692,6 +708,7 @@ function loadFile(file) {
       $("colorCountRow").style.display = isColor ? "flex" : "none";
       $("depthSlider").value = 20;
       $("depthVal").textContent = "20%";
+      $("chkEdgeLineart").checked = false;
 
       resetTransform();
       processImage();
@@ -709,9 +726,7 @@ function detectIsColorImage(img) {
   const d = ctx.getImageData(0, 0, 64, 64).data;
   let colorPixels = 0;
   for (let i = 0; i < d.length; i += 16) {
-    const max = Math.max(d[i], d[i+1], d[i+2]);
-    const min = Math.min(d[i], d[i+1], d[i+2]);
-    if (max - min > 28) colorPixels++;
+    if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 28) colorPixels++;
   }
   return colorPixels > 15;
 }
@@ -732,9 +747,8 @@ $("btnResetZoom").onclick = resetTransform;
 
 $("chkCropMode").onchange = e => {
   $("origViewport").style.cursor = e.target.checked ? "crosshair" : "grab";
-  if (e.target.checked) toast("已开启框选模式：在左侧原图上拖动鼠标框选单个局部");
+  if (e.target.checked) toast("已开启框选模式：在左侧原图拖动框选单个局部");
 };
-
 $("btnClearCrop").onclick = () => {
   state.cropRect = null;
   $("cropBox").style.display = "none";
@@ -745,8 +759,7 @@ $("btnClearCrop").onclick = () => {
 
 $("origViewport").addEventListener("wheel", e => {
   e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-  state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
+  state.zoom = Math.min(20, Math.max(0.2, state.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
   $("cropBox").style.display = "none";
   applyTransform();
 }, { passive: false });
@@ -760,8 +773,7 @@ $("origViewport").addEventListener("mousedown", e => {
     const box = $("cropBox");
     box.style.left = state.cropStartX + "px";
     box.style.top = state.cropStartY + "px";
-    box.style.width = "0px";
-    box.style.height = "0px";
+    box.style.width = "0px"; box.style.height = "0px";
     box.style.display = "block";
     return;
   }
@@ -772,8 +784,7 @@ $("origViewport").addEventListener("mousedown", e => {
 
 $("vecViewport").addEventListener("wheel", e => {
   e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-  state.zoom = Math.min(20, Math.max(0.2, state.zoom * factor));
+  state.zoom = Math.min(20, Math.max(0.2, state.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
   applyTransform();
 }, { passive: false });
 
@@ -804,15 +815,12 @@ window.addEventListener("mousemove", e => {
 window.addEventListener("mouseup", () => {
   if (state.isCropping) {
     state.isCropping = false;
-    const imgEl = $("origPreview");
-    const imgRect = imgEl.getBoundingClientRect();
+    const imgRect = $("origPreview").getBoundingClientRect();
     const boxRect = $("cropBox").getBoundingClientRect();
-
     const left = Math.max(imgRect.left, boxRect.left);
     const top = Math.max(imgRect.top, boxRect.top);
     const right = Math.min(imgRect.right, boxRect.right);
     const bottom = Math.min(imgRect.bottom, boxRect.bottom);
-
     if (right - left > 12 && bottom - top > 12) {
       const scaleX = state.img.width / imgRect.width;
       const scaleY = state.img.height / imgRect.height;
@@ -825,7 +833,7 @@ window.addEventListener("mouseup", () => {
       $("btnClearCrop").style.display = "inline-block";
       $("imgDim").textContent = `选区: ${state.cropRect.w} × ${state.cropRect.h} px`;
       processImage();
-      toast("已截取局部区域并独立完成矢量化");
+      toast("已截取局部区域并重新矢量化（已自动保留后置精修）");
     } else {
       $("cropBox").style.display = "none";
     }
@@ -844,18 +852,18 @@ $("depthSlider").onchange = processImage;
 $("chkRemoveWhite").onchange = processImage;
 $("chkDenoise").onchange = processImage;
 $("chkInvert").onchange = processImage;
+$("chkEdgeLineart").onchange = processImage;
 
+// ===== 像素预处理（层 1） =====
 function floodFillExteriorWhiteToTransparent(imgData) {
   const w = imgData.width, h = imgData.height, d = imgData.data;
   const visited = new Uint8Array(w * h);
   const queue = new Int32Array(w * h);
   let head = 0, tail = 0;
-
   const isNearWhite = idx => {
     const p = idx * 4;
     return d[p] > 238 && d[p + 1] > 238 && d[p + 2] > 238;
   };
-
   for (let x = 0; x < w; x++) {
     const topIdx = x, botIdx = (h - 1) * w + x;
     if (isNearWhite(topIdx) && !visited[topIdx]) { visited[topIdx] = 1; queue[tail++] = topIdx; }
@@ -866,34 +874,53 @@ function floodFillExteriorWhiteToTransparent(imgData) {
     if (isNearWhite(leftIdx) && !visited[leftIdx]) { visited[leftIdx] = 1; queue[tail++] = leftIdx; }
     if (isNearWhite(rightIdx) && !visited[rightIdx]) { visited[rightIdx] = 1; queue[tail++] = rightIdx; }
   }
-
   while (head < tail) {
     const idx = queue[head++];
     d[idx * 4 + 3] = 0;
     const x = idx % w, y = (idx / w) | 0;
     const neighbors = [
-      y > 0 ? idx - w : -1,
-      y < h - 1 ? idx + w : -1,
-      x > 0 ? idx - 1 : -1,
-      x < w - 1 ? idx + 1 : -1
+      y > 0 ? idx - w : -1, y < h - 1 ? idx + w : -1,
+      x > 0 ? idx - 1 : -1, x < w - 1 ? idx + 1 : -1
     ];
     for (const n of neighbors) {
-      if (n >= 0 && !visited[n] && isNearWhite(n)) {
-        visited[n] = 1;
-        queue[tail++] = n;
-      }
+      if (n >= 0 && !visited[n] && isNearWhite(n)) { visited[n] = 1; queue[tail++] = n; }
     }
   }
 }
 
+function applySobelEdgeDetection(imgData, threshold = 48) {
+  const w = imgData.width, h = imgData.height, d = imgData.data;
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    gray[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
+        d[p] = d[p + 1] = d[p + 2] = 255;
+        continue;
+      }
+      const gx =
+        -gray[(y - 1) * w + (x - 1)] + gray[(y - 1) * w + (x + 1)]
+        - 2 * gray[y * w + (x - 1)] + 2 * gray[y * w + (x + 1)]
+        - gray[(y + 1) * w + (x - 1)] + gray[(y + 1) * w + (x + 1)];
+      const gy =
+        -gray[(y - 1) * w + (x - 1)] - 2 * gray[(y - 1) * w + x] - gray[(y - 1) * w + (x + 1)]
+        + gray[(y + 1) * w + (x - 1)] + 2 * gray[(y + 1) * w + x] + gray[(y + 1) * w + (x + 1)];
+      const mag = Math.hypot(gx, gy);
+      const val = mag > threshold ? 0 : 255;
+      d[p] = d[p + 1] = d[p + 2] = val;
+    }
+  }
+}
+
+// ===== 层 2：生成纯描摹底稿 baseSvgString =====
 function processImage() {
   if (!state.img) return;
-  state.traceGeneration++;
-  cancelPendingAiRequest();
-  clearAiUndoSnapshot();
-  setAiStatus("可选功能：需本地运行 start_svg_proxy.bat");
-
-  const mode = $("modeSelect").value;
+  const edgeLineart = $("chkEdgeLineart").checked;
+  const mode = edgeLineart ? "calligraphy" : $("modeSelect").value;
   const profile = TRACE_PROFILES[mode] || TRACE_PROFILES.graphic;
   const depth = parseInt($("depthSlider").value, 10);
   const ratio = depth / 100;
@@ -925,8 +952,7 @@ function processImage() {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
 
-  // 1. 绘图预处理（仅 profile 允许模糊时才启用，彩色模式禁止 RGB 模糊防串色）
-  if (profile.preBlurMax > 0 && ratio > 0) {
+  if (!edgeLineart && profile.preBlurMax > 0 && ratio > 0) {
     ctx.filter = `blur(${(ratio * profile.preBlurMax).toFixed(1)}px)`;
   } else {
     ctx.filter = "none";
@@ -937,6 +963,10 @@ function processImage() {
   const imgData = ctx.getImageData(0, 0, w, h);
   const d = imgData.data;
 
+  if (edgeLineart) {
+    applySobelEdgeDetection(imgData, Math.max(24, Math.round(35 + ratio * 45)));
+  }
+
   if (invert) {
     for (let i = 0; i < d.length; i += 4) {
       d[i] = 255 - d[i];
@@ -945,7 +975,7 @@ function processImage() {
     }
   }
 
-  if (mode === "calligraphy") {
+  if (mode === "calligraphy" && !edgeLineart) {
     for (let i = 0; i < d.length; i += 4) {
       const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
       const v = lum < 155 ? 0 : 255;
@@ -956,220 +986,389 @@ function processImage() {
   if (removeWhite) floodFillExteriorWhiteToTransparent(imgData);
   ctx.putImageData(imgData, 0, 0);
 
-  if (typeof ImageTracer !== "undefined") {
-    const options = {
-      ltres: profile.ltresBase + ratio * profile.ltresRange,
-      qtres: profile.qtresBase + ratio * profile.qtresRange,
-      pathomit: denoise ? Math.max(profile.pathomitMin, Math.round(depth * profile.pathomitScale)) : 1,
-      rightangleenhance: profile.rightAngleEnhance,
-      colorsampling: mode === "calligraphy" ? 0 : 2,
-      numberofcolors: mode === "calligraphy" ? 2 : colorCount,
-      mincolorratio: 0,
-      colorquantcycles: 3,
-      layering: 0,
-      strokewidth: 0.5,
-      linefilter: depth > profile.lineFilterAt,
-      blurradius: ratio > 0.4 ? Math.round(ratio * profile.blurRadiusMax) : 0,
-      blurdelta: 20,
-      scale: 1,
-      roundcoords: 2,
-      viewbox: true,
-      desc: false
-    };
-
-    const svgStr = ImageTracer.imagedataToSVG(imgData, options);
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgStr, "image/svg+xml");
-    const svgEl = doc.querySelector("svg");
-    const paths = Array.from(svgEl.querySelectorAll("path"));
-
-    let keptCount = 0;
-    paths.forEach(p => {
-      const opacity = parseFloat(p.getAttribute("opacity") || "1");
-      const fill = p.getAttribute("fill") || "";
-      if (opacity === 0 || (fill.includes("rgba") && fill.replace(/\s+/g, "").endsWith(",0)"))) {
-        p.remove();
-      } else {
-        p.setAttribute("stroke", fill);
-        p.setAttribute("stroke-width", "0.4");
-        p.setAttribute("stroke-linejoin", "round");
-        keptCount++;
-      }
-    });
-
-    svgEl.style.borderRadius = "4px";
-    state.svgWidth = w;
-    state.svgHeight = h;
-    state.currentSvgString = new XMLSerializer().serializeToString(svgEl);
-
-    $("svgContainer").innerHTML = state.currentSvgString;
-    $("pathStat").textContent = `路径: ${keptCount} 条 | 采样: ${w}×${h}`;
-    $("btnExportAI").disabled = keptCount === 0;
-    $("btnExportPNG").disabled = keptCount === 0;
-    $("btnAiRefine").disabled = keptCount === 0 || state.isAiRefining;
-    applyTransform();
-  } else {
+  if (typeof ImageTracer === "undefined") {
     toast("矢量化引擎加载中，请检查网络或刷新页面");
+    return;
   }
-}
 
-function sanitizeSvgClientSide(svgStr, fallbackW, fallbackH) {
+  const options = {
+    ltres: profile.ltresBase + ratio * profile.ltresRange,
+    qtres: profile.qtresBase + ratio * profile.qtresRange,
+    pathomit: denoise ? Math.max(profile.pathomitMin, Math.round(depth * profile.pathomitScale)) : 1,
+    rightangleenhance: profile.rightAngleEnhance,
+    colorsampling: mode === "calligraphy" ? 0 : 2,
+    numberofcolors: mode === "calligraphy" ? 2 : colorCount,
+    mincolorratio: 0,
+    colorquantcycles: 3,
+    layering: 0,
+    strokewidth: 0.5,
+    linefilter: depth > profile.lineFilterAt,
+    blurradius: ratio > 0.4 ? Math.round(ratio * profile.blurRadiusMax) : 0,
+    blurdelta: 20,
+    scale: 1,
+    roundcoords: 2,
+    viewbox: true,
+    desc: false
+  };
+
+  const svgStr = ImageTracer.imagedataToSVG(imgData, options);
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgStr, "image/svg+xml");
-  if (doc.querySelector("parsererror")) throw new Error("返回的 SVG 解析失败");
   const svgEl = doc.querySelector("svg");
-  if (!svgEl) throw new Error("未检测到有效的 <svg> 根节点");
+  const paths = Array.from(svgEl.querySelectorAll("path"));
 
-  const blocked = ["script", "foreignObject", "iframe", "object", "embed", "audio", "video"];
-  blocked.forEach(tag => {
-    Array.from(svgEl.getElementsByTagName(tag)).forEach(el => el.remove());
-  });
-  const all = [svgEl, ...Array.from(svgEl.querySelectorAll("*"))];
-  all.forEach(el => {
-    Array.from(el.attributes).forEach(attr => {
-      const name = attr.name.toLowerCase();
-      const val = (attr.value || "").trim().toLowerCase();
-      if (name.startsWith("on")) {
-        el.removeAttribute(attr.name);
-      } else if (
-        (name === "href" || name === "xlink:href" || name === "src") &&
-        (val.startsWith("javascript:") || val.startsWith("vbscript:") || val.startsWith("data:text/html"))
-      ) {
-        el.removeAttribute(attr.name);
-      }
-    });
-  });
-
-  let width = fallbackW, height = fallbackH;
-  const vb = svgEl.getAttribute("viewBox") || svgEl.getAttribute("viewbox");
-  if (vb) {
-    const parts = vb.trim().split(/[\s,]+/).map(Number);
-    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-      width = parts[2]; height = parts[3];
+  let keptCount = 0;
+  paths.forEach(p => {
+    const opacity = parseFloat(p.getAttribute("opacity") || "1");
+    const fill = p.getAttribute("fill") || "";
+    if (opacity === 0 || (fill.includes("rgba") && fill.replace(/\s+/g, "").endsWith(",0)"))) {
+      p.remove();
+    } else {
+      p.setAttribute("stroke", fill);
+      p.setAttribute("stroke-width", "0.4");
+      p.setAttribute("stroke-linejoin", "round");
+      keptCount++;
     }
-  } else if (fallbackW > 0 && fallbackH > 0) {
-    svgEl.setAttribute("viewBox", `0 0 ${fallbackW} ${fallbackH}`);
-  }
+  });
 
   svgEl.style.borderRadius = "4px";
-  const pathCount = svgEl.querySelectorAll("path,circle,rect,ellipse,polygon,polyline,line").length;
-  return { svgString: new XMLSerializer().serializeToString(svgEl), pathCount, width, height };
+  state.svgWidth = w;
+  state.svgHeight = h;
+  state.baseSvgString = new XMLSerializer().serializeToString(svgEl);
+  state.basePathCount = keptCount;
+
+  // 自动重放当前已有的后置 AI 配方（互不覆盖）
+  renderFinalSvg();
 }
 
-$("btnAiRefine").onclick = async () => {
-  if (!state.currentSvgString || state.isAiRefining) return;
+// ===== 层 3：确定性几何与样式切片执行器（baseSvg + vectorOps -> finalSvg） =====
+function makeCutoutSubpath(shape, cx, cy, r) {
+  const rot = Math.random() * Math.PI * 2;
+  const f = n => n.toFixed(2);
+  if (shape === "circle") {
+    const k = 0.55228475;
+    return `M ${f(cx - r)} ${f(cy)} ` +
+      `C ${f(cx - r)} ${f(cy - r * k)} ${f(cx - r * k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} ` +
+      `C ${f(cx + r * k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - r * k)} ${f(cx + r)} ${f(cy)} ` +
+      `C ${f(cx + r)} ${f(cy + r * k)} ${f(cx + r * k)} ${f(cy + r)} ${f(cx)} ${f(cy + r)} ` +
+      `C ${f(cx - r * k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + r * k)} ${f(cx - r)} ${f(cy)} Z`;
+  }
+  if (shape === "square" || shape === "diamond") {
+    const baseRot = shape === "diamond" ? Math.PI / 4 : rot;
+    const pts = [];
+    for (let i = 0; i < 4; i++) {
+      const a = baseRot + (i * Math.PI) / 2;
+      pts.push(`${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`);
+    }
+    return `M ${pts.join(" L ")} Z`;
+  }
+  if (shape === "star") {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = rot + (i * Math.PI) / 5;
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      pts.push(`${f(cx + Math.cos(a) * rad)} ${f(cy + Math.sin(a) * rad)}`);
+    }
+    return `M ${pts.join(" L ")} Z`;
+  }
+  // 默认：triangle（小三角形）
+  const pts = [];
+  for (let i = 0; i < 3; i++) {
+    const a = rot + (i * Math.PI * 2) / 3;
+    pts.push(`${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`);
+  }
+  return `M ${pts.join(" L ")} Z`;
+}
 
-  if (state.currentSvgString.length > AI_MAX_SVG_CHARS) {
-    const msg = `当前 SVG 过长（${state.currentSvgString.length} 字符，建议 ≤ ${AI_MAX_SVG_CHARS}）。请先调高「平滑与纠偏力度」、减少「色彩分层数量」或使用「框选局部」后再精修。`;
-    setAiStatus(msg, "err");
-    toast(msg, 4500);
+function applyCutoutOp(svgEl, op) {
+  const paths = Array.from(svgEl.querySelectorAll("path"));
+  if (paths.length === 0) return;
+
+  // 临时挂载到隐藏 SVG 上以使用浏览器原生 getBBox() 和 isPointInFill()
+  const host = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  host.style.position = "fixed";
+  host.style.left = "-99999px";
+  host.style.top = "-99999px";
+  host.setAttribute("viewBox", svgEl.getAttribute("viewBox") || `0 0 ${state.svgWidth} ${state.svgHeight}`);
+  host.setAttribute("width", String(state.svgWidth || 800));
+  host.setAttribute("height", String(state.svgHeight || 800));
+  document.body.appendChild(host);
+
+  try {
+    const clones = paths.map(p => {
+      const c = p.cloneNode(true);
+      c.setAttribute("fill", "#000000");
+      host.appendChild(c);
+      return { orig: p, clone: c, bbox: c.getBBox() };
+    });
+
+    const valid = clones.filter(c => c.bbox.width > 8 && c.bbox.height > 8);
+    if (valid.length === 0) return;
+
+    const totalArea = valid.reduce((s, c) => s + c.bbox.width * c.bbox.height, 0);
+    const maxDim = Math.max(state.svgWidth, state.svgHeight, 100);
+    const baseR = op.size ? op.size / 2 : Math.max(5, Math.min(18, maxDim * 0.018));
+    const minDist = op.minDistance || baseR * 2.5;
+    const count = op.count || 20;
+
+    const placed = [];
+    const maxAttempts = count * 120;
+    const pt = host.createSVGPoint();
+
+    for (let attempt = 0; attempt < maxAttempts && placed.length < count; attempt++) {
+      // 按包围盒面积权重随机挑一个路径
+      let pick = Math.random() * totalArea;
+      let target = valid[0];
+      for (const item of valid) {
+        pick -= item.bbox.width * item.bbox.height;
+        if (pick <= 0) { target = item; break; }
+      }
+      const b = target.bbox;
+      const x = b.x + Math.random() * b.width;
+      const y = b.y + Math.random() * b.height;
+      pt.x = x; pt.y = y;
+
+      if (!target.clone.isPointInFill(pt)) continue;
+
+      // 多点检查边缘，确保镂空形状大部分落在笔画内部
+      const probeR = baseR * 0.72;
+      let insideEdges = 0;
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        pt.x = x + Math.cos(a) * probeR;
+        pt.y = y + Math.sin(a) * probeR;
+        if (target.clone.isPointInFill(pt)) insideEdges++;
+      }
+      if (insideEdges < 3) continue;
+
+      // 防重叠检查
+      if (placed.some(q => Math.hypot(q.x - x, q.y - y) < minDist)) continue;
+
+      const r = baseR * (0.85 + Math.random() * 0.3);
+      placed.push({ x, y, r, target });
+    }
+
+    // 把小形状直接作为子路径拼进原路径 d 属性（evenodd 复合路径，PNG 与 .AI 均真实镂空！）
+    placed.forEach(({ x, y, r, target }) => {
+      const sub = makeCutoutSubpath(op.shape || "triangle", x, y, r);
+      const oldD = (target.orig.getAttribute("d") || "").trim();
+      target.orig.setAttribute("d", `${oldD} ${sub}`);
+      target.orig.setAttribute("fill-rule", "evenodd");
+    });
+  } finally {
+    document.body.removeChild(host);
+  }
+}
+
+function renderFinalSvg() {
+  if (!state.baseSvgString) return;
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(state.baseSvgString, "image/svg+xml");
+  const svgEl = doc.querySelector("svg");
+
+  const getShapes = () => Array.from(svgEl.querySelectorAll("path, rect, circle, ellipse, polygon, polyline"));
+
+  state.vectorOps.forEach(op => {
+    if (op.op === "cleanSmall") {
+      const minArea = op.minArea || 40;
+      const host = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      host.style.position = "fixed"; host.style.left = "-99999px";
+      document.body.appendChild(host);
+      try {
+        getShapes().forEach(el => {
+          const c = el.cloneNode(true);
+          host.appendChild(c);
+          const bb = c.getBBox();
+          if (bb.width * bb.height < minArea) el.remove();
+        });
+      } finally { document.body.removeChild(host); }
+    } else if (op.op === "recolor") {
+      getShapes().forEach(el => {
+        if (el.getAttribute("fill") !== "none") el.setAttribute("fill", op.color);
+        el.setAttribute("stroke", op.color);
+        el.setAttribute("stroke-width", "0.4");
+      });
+    } else if (op.op === "invertColors") {
+      getShapes().forEach(el => {
+        const rgb = parseFillToRgb(getEffectiveFill(el));
+        if (rgb) {
+          const inv = `rgb(${255 - rgb[0]},${255 - rgb[1]},${255 - rgb[2]})`;
+          el.setAttribute("fill", inv);
+          el.setAttribute("stroke", inv);
+        }
+      });
+    } else if (op.op === "cutout") {
+      applyCutoutOp(svgEl, op);
+    } else if (op.op === "toStroke") {
+      getShapes().forEach(el => {
+        el.setAttribute("fill", "none");
+        el.setAttribute("stroke", op.color || "#16a34a");
+        el.setAttribute("stroke-width", String(op.width || 2));
+        el.setAttribute("stroke-linejoin", "round");
+        el.setAttribute("stroke-linecap", "round");
+        if (op.dash) el.setAttribute("stroke-dasharray", `${(op.width || 2) * 3} ${(op.width || 2) * 2}`);
+        else el.removeAttribute("stroke-dasharray");
+      });
+    } else if (op.op === "addOutline") {
+      const shapes = getShapes();
+      const group = doc.createElementNS("http://www.w3.org/2000/svg", "g");
+      group.setAttribute("data-role", "outline");
+      shapes.forEach(el => {
+        const clone = el.cloneNode(true);
+        clone.setAttribute("fill", "none");
+        clone.setAttribute("stroke", op.color || "#ffffff");
+        clone.setAttribute("stroke-width", String((op.width || 4) * 2));
+        clone.setAttribute("stroke-linejoin", "round");
+        clone.setAttribute("stroke-linecap", "round");
+        group.appendChild(clone);
+      });
+      svgEl.insertBefore(group, svgEl.firstChild);
+    }
+  });
+
+  svgEl.style.borderRadius = "4px";
+  const count = getShapes().length;
+  state.currentSvgString = new XMLSerializer().serializeToString(svgEl);
+
+  $("svgContainer").innerHTML = state.currentSvgString;
+  const tag = state.vectorOps.length > 0 ? ` (已叠加 ${state.vectorOps.length} 项精修)` : "";
+  $("pathStat").textContent = `路径: ${count} 条 | 采样: ${state.svgWidth}×${state.svgHeight}${tag}`;
+  $("btnExportAI").disabled = count === 0;
+  $("btnExportPNG").disabled = count === 0;
+  $("btnAiRefine").disabled = count === 0 || state.isAiRefining;
+  applyTransform();
+}
+
+// ===== AI 口语意图解析（只传一句话，1~2 秒返回 JSON 切片） =====
+$("btnAiRefine").onclick = async () => {
+  if (!state.baseSvgString || state.isAiRefining) return;
+  const prompt = $("aiPromptInput").value.trim();
+  if (!prompt) {
+    toast("请先输入口语化修改指令，例如：改成绿色空心线稿");
     return;
   }
 
   const proxyUrl = ($("aiProxyUrl").value || DEFAULT_PROXY_URL).trim().replace(/\/+$/, "");
   const model = ($("aiModelName").value || DEFAULT_AI_MODEL).trim();
-  const prompt = $("aiPromptInput").value.trim();
-  const mode = $("modeSelect").value;
-  const requestGen = state.traceGeneration;
-  const snapshotBefore = state.currentSvgString;
-  const pathStatBefore = $("pathStat").textContent;
-  const widthBefore = state.svgWidth;
-  const heightBefore = state.svgHeight;
+
+  const currentState = {
+    mode: $("modeSelect").value,
+    depth: parseInt($("depthSlider").value, 10),
+    colorCount: parseInt($("colorCountSlider").value, 10),
+    removeWhite: $("chkRemoveWhite").checked,
+    denoise: $("chkDenoise").checked,
+    invert: $("chkInvert").checked,
+    edgeLineart: $("chkEdgeLineart").checked
+  };
 
   const controller = new AbortController();
   state.aiAbortController = controller;
   let timedOut = false;
-  const timeoutId = setTimeout(() => { timedOut = true; controller.abort(); }, AI_REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => { timedOut = true; controller.abort(); }, AI_INTENT_TIMEOUT_MS);
 
   state.isAiRefining = true;
   $("btnAiRefine").disabled = true;
-  $("btnAiRefine").textContent = "⏳ AI 精修中...";
-  setAiStatus(`正在请求 ${model}（请保持本地代理运行）...`, "busy");
+  $("btnAiRefine").textContent = "⏳ 解析指令中...";
+  setAiStatus(`正在解析口语指令（${model}）...`, "busy");
 
   try {
-    const resp = await fetch(`${proxyUrl}/api/refine-svg`, {
+    const resp = await fetch(`${proxyUrl}/api/parse-intent`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
-      body: JSON.stringify({ svg: snapshotBefore, mode, model, prompt })
+      body: JSON.stringify({ prompt, model, currentState })
     });
 
-    let data = {};
-    try { data = await resp.json(); } catch (_) {
-      throw new Error(`代理返回异常响应（HTTP ${resp.status}）`);
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok || !data.intent) {
+      throw new Error(data.error || `解析失败（HTTP ${resp.status}）——请确认代理已重启加载 v2.0`);
     }
 
-    if (!resp.ok || !data.ok || !data.svg) {
-      throw new Error(data.error || `精修失败（HTTP ${resp.status}）`);
+    const intent = data.intent;
+    let needRetrace = false;
+
+    // 严格遵守：只有非 null 的字段才同步更新 UI 开关，绝不误碰用户已勾选的选项
+    const pre = intent.preprocess || {};
+    if (typeof pre.removeWhite === "boolean" && pre.removeWhite !== $("chkRemoveWhite").checked) {
+      $("chkRemoveWhite").checked = pre.removeWhite; needRetrace = true;
     }
-    if (requestGen !== state.traceGeneration) return;
+    if (typeof pre.denoise === "boolean" && pre.denoise !== $("chkDenoise").checked) {
+      $("chkDenoise").checked = pre.denoise; needRetrace = true;
+    }
+    if (typeof pre.invert === "boolean" && pre.invert !== $("chkInvert").checked) {
+      $("chkInvert").checked = pre.invert; needRetrace = true;
+    }
+    if (typeof pre.edgeLineart === "boolean" && pre.edgeLineart !== $("chkEdgeLineart").checked) {
+      $("chkEdgeLineart").checked = pre.edgeLineart; needRetrace = true;
+    }
 
-    const { svgString, pathCount, width, height } = sanitizeSvgClientSide(data.svg, widthBefore, heightBefore);
-    state.preAiSvgString = snapshotBefore;
-    state.preAiPathStat = pathStatBefore;
-    state.preAiWidth = widthBefore;
-    state.preAiHeight = heightBefore;
+    const tr = intent.trace || {};
+    if (tr.mode && (tr.mode === "graphic" || tr.mode === "calligraphy") && tr.mode !== $("modeSelect").value) {
+      $("modeSelect").value = tr.mode;
+      $("colorCountRow").style.display = tr.mode === "graphic" ? "flex" : "none";
+      needRetrace = true;
+    }
+    if (typeof tr.depth === "number" && tr.depth !== parseInt($("depthSlider").value, 10)) {
+      $("depthSlider").value = tr.depth;
+      $("depthVal").textContent = `${tr.depth}%`;
+      needRetrace = true;
+    }
+    if (typeof tr.colorCount === "number" && tr.colorCount !== parseInt($("colorCountSlider").value, 10)) {
+      $("colorCountSlider").value = tr.colorCount;
+      $("colorCountVal").textContent = `${tr.colorCount} 色`;
+      needRetrace = true;
+    }
 
-    state.currentSvgString = svgString;
-    state.svgWidth = width;
-    state.svgHeight = height;
+    // 叠加后置矢量算子
+    const newOps = Array.isArray(intent.vectorOps) ? intent.vectorOps : [];
+    if (newOps.length > 0) {
+      // 同类互斥算子自动替换，避免重复堆叠冲突
+      newOps.forEach(op => {
+        if (op.op === "recolor" || op.op === "toStroke") {
+          state.vectorOps = state.vectorOps.filter(x => x.op !== "recolor" && x.op !== "toStroke");
+        } else if (op.op === "addOutline") {
+          state.vectorOps = state.vectorOps.filter(x => x.op !== "addOutline");
+        }
+        state.vectorOps.push(op);
+      });
+    }
 
-    $("svgContainer").innerHTML = state.currentSvgString;
-    $("pathStat").textContent = `路径: ${pathCount} 条 | 采样: ${Math.round(width)}×${Math.round(height)} (AI精修)`;
-    $("btnAiUndo").disabled = false;
-    $("btnExportAI").disabled = pathCount === 0;
-    $("btnExportPNG").disabled = pathCount === 0;
-    applyTransform();
+    renderOpTags();
+    if (needRetrace) processImage();
+    else renderFinalSvg();
 
-    const sec = data.duration_ms ? ` · ${(data.duration_ms / 1000).toFixed(1)}s` : "";
-    setAiStatus(`精修完成：${pathCount} 个图元${sec}`, "ok");
-    toast(`AI 语义精修完成（${pathCount} 个图元${sec}）`);
+    const sec = data.duration_ms ? ` · ${(data.duration_ms / 1000).toFixed(2)}s` : "";
+    setAiStatus(`执行成功${sec}：已应用 ${newOps.length} 项矢量操作${needRetrace ? "（已同步更新预处理）" : ""}`, "ok");
+    toast(`精修完成${sec}`);
   } catch (err) {
-    if (requestGen !== state.traceGeneration && !timedOut) return;
     if (timedOut) {
-      const msg = `AI 精修超时（>${Math.round(AI_REQUEST_TIMEOUT_MS / 1000)} 秒），请缩小框选局部或提高平滑纠偏力度后重试`;
-      setAiStatus(msg, "err");
-      toast(msg, 4500);
+      setAiStatus("意图解析超时，请重试", "err");
+      toast("意图解析超时，请重试", 3800);
     } else if (err && err.name === "AbortError") {
-      setAiStatus("已取消本次 AI 精修请求");
+      setAiStatus("已取消本次精修请求");
     } else {
       const msg = err && err.message ? err.message : String(err);
-      const isNetworkErr = err instanceof TypeError || /failed to fetch|networkerror|load failed|connection/i.test(msg);
-      if (isNetworkErr) {
-        const hint = "未检测到本地代理服务，请双击运行 start_svg_proxy.bat（不影响纯本地描摹导出）";
-        setAiStatus(hint, "err");
-        toast(hint, 4200);
-      } else {
-        setAiStatus(msg, "err");
-        toast(msg, 4000);
-      }
+      setAiStatus(msg, "err");
+      toast(msg, 4200);
     }
   } finally {
     clearTimeout(timeoutId);
     if (state.aiAbortController === controller) state.aiAbortController = null;
     state.isAiRefining = false;
-    $("btnAiRefine").textContent = "✨ AI 语义精修 SVG";
-    $("btnAiRefine").disabled = !state.currentSvgString;
+    $("btnAiRefine").textContent = "✨ 执行口语精修";
+    $("btnAiRefine").disabled = !state.baseSvgString;
   }
 };
 
 $("btnAiUndo").onclick = () => {
-  if (!state.preAiSvgString) return;
-  state.currentSvgString = state.preAiSvgString;
-  if (state.preAiWidth > 0 && state.preAiHeight > 0) {
-    state.svgWidth = state.preAiWidth;
-    state.svgHeight = state.preAiHeight;
-  }
-  $("svgContainer").innerHTML = state.currentSvgString;
-  $("pathStat").textContent = state.preAiPathStat || `采样: ${state.svgWidth}×${state.svgHeight}`;
-  $("btnExportAI").disabled = false;
-  $("btnExportPNG").disabled = false;
-  clearAiUndoSnapshot();
-  applyTransform();
-  setAiStatus("已撤销 AI 精修，恢复原描摹结果");
-  toast("已恢复到 AI 精修前的原始描摹 SVG");
+  state.vectorOps = [];
+  renderOpTags();
+  renderFinalSvg();
+  setAiStatus("已清空后置精修，恢复纯描摹底稿");
+  toast("已恢复纯描摹底稿");
 };
 
+// ===== 统一导出 PNG（永远保持透明底） =====
 $("btnExportPNG").onclick = () => {
   if (!state.currentSvgString) return;
   const scale = parseInt($("pngScale").value, 10) || 2;
@@ -1186,15 +1385,14 @@ $("btnExportPNG").onclick = () => {
   const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(svgBlob);
   const img = new Image();
-
   img.onload = () => {
     const canvas = document.createElement("canvas");
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, targetW, targetH);
     ctx.drawImage(img, 0, 0, targetW, targetH);
     URL.revokeObjectURL(url);
-
     canvas.toBlob(pngBlob => {
       const suffix = state.cropRect ? "_局部" : "";
       const a = document.createElement("a");
@@ -1205,122 +1403,83 @@ $("btnExportPNG").onclick = () => {
       toast(`已导出透明底 PNG (${targetW}×${targetH}px)`);
     }, "image/png");
   };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    toast("PNG 渲染失败，请检查当前 SVG 是否合法");
-  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("PNG 渲染失败"); };
   img.src = url;
 };
 
+// ===== 颜色与路径解析工具（升级支持 fill + stroke + evenodd 复合路径） =====
 const NAMED_COLORS = {
-  black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0],
-  green: [0, 128, 0], lime: [0, 255, 0], blue: [0, 0, 255],
-  yellow: [255, 255, 0], cyan: [0, 255, 255], aqua: [0, 255, 255],
-  magenta: [255, 0, 255], fuchsia: [255, 0, 255], gray: [128, 128, 128],
-  grey: [128, 128, 128], silver: [192, 192, 192], maroon: [128, 0, 0],
-  navy: [0, 0, 128], olive: [128, 128, 0], purple: [128, 0, 128],
-  teal: [0, 128, 128], orange: [255, 165, 0], pink: [255, 192, 203],
-  brown: [165, 42, 42], gold: [255, 215, 0]
+  black: [0,0,0], white: [255,255,255], red: [255,0,0], green: [0,128,0],
+  blue: [0,0,255], yellow: [255,255,0], cyan: [0,255,255], gray: [128,128,128],
+  grey: [128,128,128], orange: [255,165,0], purple: [128,0,128], pink: [255,192,203]
 };
 
-function parseFillToRgb(fill) {
-  if (!fill) return null;
-  const f = fill.trim().toLowerCase();
+function parseFillToRgb(val) {
+  if (!val) return null;
+  const f = val.trim().toLowerCase();
   if (!f || f === "none" || f === "transparent") return null;
   if (Object.prototype.hasOwnProperty.call(NAMED_COLORS, f)) return NAMED_COLORS[f];
-
-  const rgbaMatch = f.match(/^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/);
-  if (rgbaMatch) {
-    if (rgbaMatch[4] !== undefined) {
-      const aRaw = rgbaMatch[4];
-      const alpha = aRaw.endsWith("%") ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
-      if (isNaN(alpha) || alpha <= 0) return null;
-    }
-    const ch = v => {
-      const n = v.endsWith("%") ? Math.round((parseFloat(v) / 100) * 255) : Math.round(parseFloat(v));
-      return Math.max(0, Math.min(255, isNaN(n) ? 0 : n));
-    };
-    return [ch(rgbaMatch[1]), ch(rgbaMatch[2]), ch(rgbaMatch[3])];
+  const rgba = f.match(/^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/);
+  if (rgba) {
+    if (rgba[4] !== undefined && parseFloat(rgba[4]) <= 0) return null;
+    const ch = v => Math.max(0, Math.min(255, Math.round(v.endsWith("%") ? parseFloat(v) * 2.55 : parseFloat(v))));
+    return [ch(rgba[1]), ch(rgba[2]), ch(rgba[3])];
   }
-
-  const hexMatch = f.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
-  if (hexMatch) {
-    let hex = hexMatch[1];
-    if (hex.length === 3 || hex.length === 4) hex = hex.split("").map(c => c + c).join("");
-    if (hex.length === 8 && parseInt(hex.slice(6, 8), 16) === 0) return null;
-    return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+  const hx = f.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (hx) {
+    const h = hx[1].length === 3 ? hx[1].split("").map(c => c + c).join("") : hx[1];
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
   }
   return null;
 }
 
-function getEffectiveFill(el) {
+function getEffectiveAttr(el, attrName, fallback) {
   let cur = el;
+  const re = new RegExp(`(?:^|;)\\s*${attrName}\\s*:\\s*([^;]+)`, "i");
   while (cur && cur.nodeType === 1) {
     const style = cur.getAttribute("style") || "";
-    const styleFill = style.match(/(?:^|;)\s*fill\s*:\s*([^;]+)/i);
-    if (styleFill) return styleFill[1].trim();
-    const attrFill = cur.getAttribute("fill");
-    if (attrFill !== null) return attrFill.trim();
+    const m = style.match(re);
+    if (m) return m[1].trim();
+    const a = cur.getAttribute(attrName);
+    if (a !== null) return a.trim();
     cur = cur.parentElement;
   }
-  return "rgb(0,0,0)";
+  return fallback;
 }
-
-function isTransparentElement(el) {
-  const op = parseFloat(el.getAttribute("opacity") || "1");
-  const fop = parseFloat(el.getAttribute("fill-opacity") || "1");
-  if (op === 0 || fop === 0) return true;
-  const style = el.getAttribute("style") || "";
-  const mOp = style.match(/(?:^|;)\s*fill-opacity\s*:\s*([0-9.]+)/i);
-  if (mOp && parseFloat(mOp[1]) === 0) return true;
-  return false;
-}
+const getEffectiveFill = el => getEffectiveAttr(el, "fill", "rgb(0,0,0)");
+const getEffectiveStroke = el => getEffectiveAttr(el, "stroke", "none");
 
 function svgPathToPdfStream(d, h) {
   const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
   if (!tokens) return "";
-
   const isCmd = t => /^[a-zA-Z]$/.test(t);
-  let i = 0, cmd = "";
-  let cx = 0, cy = 0, sx = 0, sy = 0;
-  let lastCtrlX = 0, lastCtrlY = 0, lastCmd = "";
-  let out = "";
-
+  let i = 0, cmd = "", cx = 0, cy = 0, sx = 0, sy = 0, lastCtrlX = 0, lastCtrlY = 0, lastCmd = "", out = "";
   const nextNum = () => parseFloat(tokens[i++]);
   const hasNum = () => i < tokens.length && !isCmd(tokens[i]);
-
   while (i < tokens.length) {
     if (isCmd(tokens[i])) cmd = tokens[i++];
     else if (cmd === "M") cmd = "L";
     else if (cmd === "m") cmd = "l";
     else if (!cmd) break;
-
     if (cmd === "M" || cmd === "m") {
       if (!hasNum()) break;
       const x = nextNum(), y = nextNum();
       cx = cmd === "m" ? cx + x : x; cy = cmd === "m" ? cy + y : y;
-      sx = cx; sy = cy;
-      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} m\n`;
-      lastCmd = cmd;
-      cmd = cmd === "m" ? "l" : "L";
+      sx = cx; sy = cy; out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} m\n`;
+      lastCmd = cmd; cmd = cmd === "m" ? "l" : "L";
     } else if (cmd === "L" || cmd === "l") {
       if (!hasNum()) break;
       const x = nextNum(), y = nextNum();
       cx = cmd === "l" ? cx + x : x; cy = cmd === "l" ? cy + y : y;
-      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
-      lastCmd = cmd;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`; lastCmd = cmd;
     } else if (cmd === "H" || cmd === "h") {
       if (!hasNum()) break;
-      const x = nextNum();
-      cx = cmd === "h" ? cx + x : x;
-      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
-      lastCmd = cmd;
+      const x = nextNum(); cx = cmd === "h" ? cx + x : x;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`; lastCmd = cmd;
     } else if (cmd === "V" || cmd === "v") {
       if (!hasNum()) break;
-      const y = nextNum();
-      cy = cmd === "v" ? cy + y : y;
-      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
-      lastCmd = cmd;
+      const y = nextNum(); cy = cmd === "v" ? cy + y : y;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`; lastCmd = cmd;
     } else if (cmd === "C" || cmd === "c") {
       if (i + 5 >= tokens.length) break;
       let c1x = nextNum(), c1y = nextNum(), c2x = nextNum(), c2y = nextNum(), ex = nextNum(), ey = nextNum();
@@ -1339,95 +1498,60 @@ function svgPathToPdfStream(d, h) {
       if (i + 3 >= tokens.length) break;
       let qx = nextNum(), qy = nextNum(), ex = nextNum(), ey = nextNum();
       if (cmd === "q") { qx += cx; qy += cy; ex += cx; ey += cy; }
-      const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
-      const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
-      out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
-      lastCtrlX = qx; lastCtrlY = qy; cx = ex; cy = ey; lastCmd = cmd;
-    } else if (cmd === "T" || cmd === "t") {
-      if (i + 1 >= tokens.length) break;
-      const qx = /[QqTt]/.test(lastCmd) ? 2 * cx - lastCtrlX : cx;
-      const qy = /[QqTt]/.test(lastCmd) ? 2 * cy - lastCtrlY : cy;
-      let ex = nextNum(), ey = nextNum();
-      if (cmd === "t") { ex += cx; ey += cy; }
-      const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
-      const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
+      const c1x = cx + (2/3)*(qx-cx), c1y = cy + (2/3)*(qy-cy);
+      const c2x = ex + (2/3)*(qx-ex), c2y = ey + (2/3)*(qy-ey);
       out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
       lastCtrlX = qx; lastCtrlY = qy; cx = ex; cy = ey; lastCmd = cmd;
     } else if (cmd === "Z" || cmd === "z") {
-      out += `h\n`;
-      cx = sx; cy = sy; lastCmd = cmd;
-    } else {
-      while (hasNum()) i++;
-      lastCmd = cmd;
-    }
+      out += "h\n"; cx = sx; cy = sy; lastCmd = cmd;
+    } else { while (hasNum()) i++; lastCmd = cmd; }
   }
   return out;
-}
-
-function shapeToPathD(el) {
-  const tag = (el.tagName || "").toLowerCase().replace(/^.*:/, "");
-  const num = (attr, def = 0) => parseFloat(el.getAttribute(attr) || def) || 0;
-  if (tag === "path") return el.getAttribute("d") || "";
-  if (tag === "rect") {
-    const x = num("x"), y = num("y"), w = num("width"), h = num("height");
-    if (w <= 0 || h <= 0) return "";
-    return `M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z`;
-  }
-  if (tag === "circle" || tag === "ellipse") {
-    const cx = num("cx"), cy = num("cy");
-    const rx = tag === "circle" ? num("r") : num("rx");
-    const ry = tag === "circle" ? num("r") : num("ry");
-    if (rx <= 0 || ry <= 0) return "";
-    const k = 0.5522847498;
-    return [
-      `M ${cx - rx} ${cy}`,
-      `C ${cx - rx} ${cy - ry * k} ${cx - rx * k} ${cy - ry} ${cx} ${cy - ry}`,
-      `C ${cx + rx * k} ${cy - ry} ${cx + rx} ${cy - ry * k} ${cx + rx} ${cy}`,
-      `C ${cx + rx} ${cy + ry * k} ${cx + rx * k} ${cy + ry} ${cx} ${cy + ry}`,
-      `C ${cx - rx * k} ${cy + ry} ${cx - rx} ${cy + ry * k} ${cx - rx} ${cy}`,
-      "Z"
-    ].join(" ");
-  }
-  if (tag === "polygon" || tag === "polyline") {
-    const nums = (el.getAttribute("points") || "").match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
-    if (!nums || nums.length < 4) return "";
-    const parts = [`M ${nums[0]} ${nums[1]}`];
-    for (let i = 2; i + 1 < nums.length; i += 2) parts.push(`L ${nums[i]} ${nums[i + 1]}`);
-    if (tag === "polygon") parts.push("Z");
-    return parts.join(" ");
-  }
-  return "";
 }
 
 $("btnExportAI").onclick = () => {
   if (!state.currentSvgString) return;
   const parser = new DOMParser();
   const doc = parser.parseFromString(state.currentSvgString, "image/svg+xml");
-  const shapes = Array.from(doc.querySelectorAll("path, rect, circle, ellipse, polygon, polyline"));
+  const shapes = Array.from(doc.querySelectorAll("path"));
   const w = state.svgWidth, h = state.svgHeight;
 
   let stream = "";
   let exportedCount = 0;
 
   shapes.forEach(el => {
-    if (isTransparentElement(el)) return;
-    const fill = getEffectiveFill(el);
-    const rgb = parseFillToRgb(fill);
-    if (!rgb) return;
-    const d = shapeToPathD(el);
+    const d = el.getAttribute("d") || "";
     if (!d) return;
+    const fillRgb = parseFillToRgb(getEffectiveFill(el));
+    const strokeRgb = parseFillToRgb(getEffectiveStroke(el));
+    const strokeW = parseFloat(getEffectiveAttr(el, "stroke-width", "0")) || 0;
+    const dash = getEffectiveAttr(el, "stroke-dasharray", "");
+    const hasFill = !!fillRgb;
+    const hasStroke = !!strokeRgb && strokeW > 0;
+    if (!hasFill && !hasStroke) return;
+
     const pathStream = svgPathToPdfStream(d, h);
     if (!pathStream) return;
 
-    const r = (rgb[0] / 255).toFixed(3);
-    const g = (rgb[1] / 255).toFixed(3);
-    const b = (rgb[2] / 255).toFixed(3);
-    stream += `${r} ${g} ${b} rg\n${pathStream}f*\n`;
+    stream += "q\n";
+    if (hasFill) {
+      stream += `${(fillRgb[0]/255).toFixed(3)} ${(fillRgb[1]/255).toFixed(3)} ${(fillRgb[2]/255).toFixed(3)} rg\n`;
+    }
+    if (hasStroke) {
+      stream += `${(strokeRgb[0]/255).toFixed(3)} ${(strokeRgb[1]/255).toFixed(3)} ${(strokeRgb[2]/255).toFixed(3)} RG\n`;
+      stream += `${strokeW.toFixed(2)} w 1 J 1 j\n`;
+      if (dash && dash !== "none") {
+        const nums = dash.match(/[0-9.]+/g);
+        if (nums && nums.length > 0) stream += `[${nums.join(" ")}] 0 d\n`;
+      }
+    }
+    const paintOp = hasFill && hasStroke ? "B*" : (hasFill ? "f*" : "S");
+    stream += `${pathStream}${paintOp}\nQ\n`;
     exportedCount++;
   });
 
   if (exportedCount === 0) {
-    toast("未找到可导出的有效矢量填充路径");
+    toast("未找到可导出的有效矢量路径");
     return;
   }
 
@@ -1439,13 +1563,9 @@ $("btnExportAI").onclick = () => {
     `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Contents 4 0 R >> endobj`,
     `4 0 obj << /Length ${streamBytes} >> stream\n${stream}endstream endobj`
   ];
-
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
-  for (const obj of objs) {
-    offsets.push(encoder.encode(pdf).length);
-    pdf += obj + "\n";
-  }
+  for (const obj of objs) { offsets.push(encoder.encode(pdf).length); pdf += obj + "\n"; }
   const xrefPos = encoder.encode(pdf).length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
   for (let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
@@ -1458,7 +1578,7 @@ $("btnExportAI").onclick = () => {
   a.download = `${state.fileName}${suffix}_矢量.ai`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`已导出多色矢量文件：${state.fileName}${suffix}_矢量.ai（${exportedCount} 条路径）`);
+  toast(`已导出矢量文件：${state.fileName}${suffix}_矢量.ai（${exportedCount} 条路径，含描边/镂空）`);
 };
 </script>
 </body>
