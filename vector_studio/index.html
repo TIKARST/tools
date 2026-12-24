@@ -27,15 +27,17 @@
     overflow: hidden;
   }
   header {
-    height: 54px;
+    min-height: 54px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: 0 20px;
+    padding: 8px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; flex-wrap: wrap; }
   .brand .badge {
     background: rgba(56, 189, 248, 0.15);
     color: var(--accent);
@@ -45,7 +47,7 @@
     font-size: 11px;
     font-family: monospace;
   }
-  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   button {
     cursor: pointer;
     border: 1px solid var(--border);
@@ -56,6 +58,7 @@
     font-size: 13px;
     font-weight: 500;
     transition: all 0.15s ease;
+    white-space: nowrap;
   }
   button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
   button.primary { background: var(--accent); color: #090d16; border-color: var(--accent); font-weight: 600; }
@@ -92,13 +95,15 @@
     color: #fff;
   }
 
-  .workspace { flex: 1; display: flex; overflow: hidden; }
+  .workspace { flex: 1; display: flex; overflow: hidden; min-height: 0; }
   .canvas-area {
     flex: 1;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     padding: 12px;
+    min-width: 0;
+    min-height: 0;
   }
   .pane {
     background: var(--bg-panel);
@@ -107,22 +112,27 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    min-width: 0;
+    min-height: 0;
   }
   .pane-header {
-    height: 36px;
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 4px 12px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     font-size: 12px;
     color: var(--text-muted);
+    flex-wrap: wrap;
   }
   .pane-header span.stat { color: var(--accent); font-family: monospace; }
   .crop-tools {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .crop-toggle {
     color: var(--accent);
@@ -188,11 +198,13 @@
     font-size: 13px;
     line-height: 1.8;
     pointer-events: none;
+    padding: 0 12px;
   }
   .drop-hint strong { color: var(--accent); display: block; font-size: 15px; margin-bottom: 4px; }
 
   aside {
     width: 300px;
+    flex-shrink: 0;
     background: var(--bg-panel);
     border-left: 1px solid var(--border);
     padding: 16px;
@@ -217,7 +229,7 @@
     flex-direction: column;
     gap: 12px;
   }
-  select {
+  select, input[type="text"], textarea {
     width: 100%;
     background: var(--bg-main);
     color: var(--text-main);
@@ -226,14 +238,25 @@
     border-radius: 6px;
     font-size: 13px;
     outline: none;
+    font-family: inherit;
+    user-select: text;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 54px;
+    line-height: 1.45;
+    font-size: 12px;
   }
   .slider-row { display: flex; flex-direction: column; gap: 6px; }
   .slider-label { display: flex; justify-content: space-between; font-size: 13px; }
   .slider-label span.val { color: var(--accent); font-family: monospace; font-weight: 600; }
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; cursor: pointer; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; cursor: pointer; gap: 8px; }
   .toggle-row small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
-  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
   .guide-box {
     background: rgba(56, 189, 248, 0.05);
     border: 1px solid rgba(56, 189, 248, 0.15);
@@ -244,6 +267,52 @@
     line-height: 1.6;
   }
   .guide-box b { color: var(--text-main); }
+
+  /* AI 语义精修紧凑控件 */
+  .ai-config summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+  .ai-config summary::-webkit-details-marker { display: none; }
+  .ai-config summary::after { content: "▸"; font-size: 11px; transition: transform 0.15s ease; }
+  .ai-config[open] summary::after { transform: rotate(90deg); }
+  .ai-config-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .ai-field-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+    display: block;
+  }
+  .ai-btn-row {
+    display: flex;
+    gap: 6px;
+  }
+  .ai-btn-row button.primary { flex: 1; padding: 8px 10px; font-size: 12px; }
+  .ai-btn-row button.undo-btn { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+  .ai-status {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    min-height: 16px;
+    word-break: break-word;
+  }
+  .ai-status.ok { color: #4ade80; }
+  .ai-status.err { color: #f87171; }
+  .ai-status.busy { color: var(--accent); }
+
   .toast {
     position: fixed;
     bottom: 20px;
@@ -259,8 +328,25 @@
     transition: all 0.2s ease;
     pointer-events: none;
     z-index: 20;
+    max-width: min(440px, calc(100vw - 340px));
+    line-height: 1.45;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* 窄屏与小尺寸笔记本适配 */
+  @media (max-width: 1100px) {
+    aside { width: 270px; padding: 12px; }
+    .toast { right: 290px; max-width: calc(100vw - 310px); }
+    .canvas-area { gap: 8px; padding: 8px; }
+  }
+  @media (max-width: 860px) {
+    body { height: auto; min-height: 100vh; overflow-y: auto; }
+    .workspace { flex-direction: column; overflow: visible; }
+    .canvas-area { grid-template-columns: 1fr; }
+    .pane { min-height: 300px; }
+    aside { width: 100%; border-left: none; border-top: 1px solid var(--border); overflow-y: visible; }
+    .toast { right: 16px; left: 16px; bottom: 16px; max-width: none; }
+  }
 </style>
 </head>
 <body>
@@ -382,6 +468,33 @@
         </div>
       </div>
     </div>
+
+    <div>
+      <div class="section-title">4. AI 语义精修 SVG（本地 Ollama）</div>
+      <div class="control-group">
+        <textarea id="aiPromptInput" placeholder="精修指令（可选，留空时自动按当前「彩色图形 / 书法水墨」模式带入默认语义精修提示词）"></textarea>
+
+        <details class="ai-config" id="aiConfigDetails">
+          <summary>本地服务配置</summary>
+          <div class="ai-config-fields">
+            <div>
+              <label class="ai-field-label" for="aiProxyUrl">代理地址</label>
+              <input type="text" id="aiProxyUrl" value="http://127.0.0.1:8787" />
+            </div>
+            <div>
+              <label class="ai-field-label" for="aiModelName">模型名称</label>
+              <input type="text" id="aiModelName" value="gemma4:e4b" />
+            </div>
+          </div>
+        </details>
+
+        <div class="ai-btn-row">
+          <button id="btnAiRefine" class="primary" disabled>✨ AI 语义精修 SVG</button>
+          <button id="btnAiUndo" class="undo-btn" disabled title="恢复到 AI 精修前的原始描摹 SVG">撤销 AI 精修</button>
+        </div>
+        <div class="ai-status" id="aiStatusText">可选功能：需本地运行 start_svg_proxy.bat</div>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -389,25 +502,76 @@
 <canvas id="workCanvas" hidden></canvas>
 
 <script>
+const AI_REQUEST_TIMEOUT_MS = 180000;
+const AI_MAX_SVG_CHARS = 60000;
+
 const state = {
   img: null,
   fileName: "vector_art",
   cropRect: null, // { x, y, w, h } 原图真实像素选区
   currentSvgString: "",
+  preAiSvgString: "",
+  preAiPathStat: "",
+  preAiWidth: 0,
+  preAiHeight: 0,
   svgWidth: 0,
   svgHeight: 0,
   zoom: 1, panX: 0, panY: 0,
   isDragging: false, startX: 0, startY: 0,
-  isCropping: false, cropStartX: 0, cropStartY: 0
+  isCropping: false, cropStartX: 0, cropStartY: 0,
+  isAiRefining: false,
+  aiAbortController: null,
+  traceGeneration: 0
 };
 
 const $ = id => document.getElementById(id);
-const toast = msg => {
+let toastTimer = null;
+const toast = (msg, duration = 2800) => {
   const el = $("toast");
   el.textContent = msg;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2600);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), duration);
 };
+
+// 读取并保存本地 AI 服务配置（兼容隐私模式与受限 file://）
+const AI_STORAGE_KEYS = {
+  proxyUrl: "vector_studio_ai_proxy_url",
+  model: "vector_studio_ai_model"
+};
+function readStorage(key) {
+  try { return localStorage.getItem(key); } catch (_) { return null; }
+}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, value); } catch (_) {}
+}
+const savedUrl = readStorage(AI_STORAGE_KEYS.proxyUrl);
+const savedModel = readStorage(AI_STORAGE_KEYS.model);
+if (savedUrl) $("aiProxyUrl").value = savedUrl;
+if (savedModel) $("aiModelName").value = savedModel;
+$("aiProxyUrl").addEventListener("change", () => writeStorage(AI_STORAGE_KEYS.proxyUrl, $("aiProxyUrl").value.trim()));
+$("aiModelName").addEventListener("change", () => writeStorage(AI_STORAGE_KEYS.model, $("aiModelName").value.trim()));
+
+function setAiStatus(text, cls = "") {
+  const el = $("aiStatusText");
+  el.textContent = text;
+  el.className = "ai-status" + (cls ? " " + cls : "");
+}
+
+function clearAiUndoSnapshot() {
+  state.preAiSvgString = "";
+  state.preAiPathStat = "";
+  state.preAiWidth = 0;
+  state.preAiHeight = 0;
+  $("btnAiUndo").disabled = true;
+}
+
+function cancelPendingAiRequest() {
+  if (state.aiAbortController) {
+    try { state.aiAbortController.abort(); } catch (_) {}
+    state.aiAbortController = null;
+  }
+}
 
 $("btnOpen").onclick = () => $("fileInput").click();
 $("fileInput").onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); };
@@ -419,6 +583,8 @@ document.body.addEventListener("drop", e => {
 
 function loadFile(file) {
   if (!file.type.startsWith("image/")) return toast("请导入有效的图片文件");
+  cancelPendingAiRequest();
+  clearAiUndoSnapshot();
   state.fileName = file.name.replace(/\.[^/.]+$/, "");
   state.cropRect = null;
   $("cropBox").style.display = "none";
@@ -616,7 +782,6 @@ function floodFillExteriorWhiteToTransparent(imgData) {
     return d[p] > 238 && d[p + 1] > 238 && d[p + 2] > 238;
   };
 
-  // 将四条边缘的近似纯白像素入队
   for (let x = 0; x < w; x++) {
     const topIdx = x, botIdx = (h - 1) * w + x;
     if (isNearWhite(topIdx) && !visited[topIdx]) { visited[topIdx] = 1; queue[tail++] = topIdx; }
@@ -630,7 +795,7 @@ function floodFillExteriorWhiteToTransparent(imgData) {
 
   while (head < tail) {
     const idx = queue[head++];
-    d[idx * 4 + 3] = 0; // 设为完全透明
+    d[idx * 4 + 3] = 0;
     const x = idx % w, y = (idx / w) | 0;
     const neighbors = [
       y > 0 ? idx - w : -1,
@@ -652,6 +817,11 @@ function floodFillExteriorWhiteToTransparent(imgData) {
 // ==========================================
 function processImage() {
   if (!state.img) return;
+  state.traceGeneration++;
+  cancelPendingAiRequest();
+  clearAiUndoSnapshot();
+  setAiStatus("可选功能：需本地运行 start_svg_proxy.bat");
+
   const mode = $("modeSelect").value;
   const depth = parseInt($("depthSlider").value, 10);
   const colorCount = parseInt($("colorCountSlider").value, 10);
@@ -659,13 +829,11 @@ function processImage() {
   const denoise = $("chkDenoise").checked;
   const invert = $("chkInvert").checked;
 
-  // 确定源裁切区域（全图或框选局部）
   const sx = state.cropRect ? state.cropRect.x : 0;
   const sy = state.cropRect ? state.cropRect.y : 0;
   const sw = state.cropRect ? state.cropRect.w : state.img.width;
   const sh = state.cropRect ? state.cropRect.h : state.img.height;
 
-  // 低分辨率自动超分放大（保护小图文字细节），超大图限制上限
   let w = sw, h = sh;
   const minSide = Math.min(w, h);
   if (minSide < 600) {
@@ -688,7 +856,6 @@ function processImage() {
   const imgData = ctx.getImageData(0, 0, w, h);
   const d = imgData.data;
 
-  // 反白预处理
   if (invert) {
     for (let i = 0; i < d.length; i += 4) {
       d[i] = 255 - d[i];
@@ -697,7 +864,6 @@ function processImage() {
     }
   }
 
-  // 书法模式做对比度增强与杂色清理
   if (mode === "calligraphy") {
     for (let i = 0; i < d.length; i += 4) {
       const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -706,7 +872,6 @@ function processImage() {
     }
   }
 
-  // 智能边缘去白底（仅将外围连通白底置为 alpha=0，完整保留内部白色图形）
   if (removeWhite) {
     floodFillExteriorWhiteToTransparent(imgData);
   }
@@ -741,9 +906,7 @@ function processImage() {
       desc: false
     };
 
-    let svgStr = ImageTracer.imagedataToSVG(imgData, options);
-
-    // 解析并剔除透明路径（opacity="0" 或 rgba(...,0)）
+    const svgStr = ImageTracer.imagedataToSVG(imgData, options);
     const parser = new DOMParser();
     const doc = parser.parseFromString(svgStr, "image/svg+xml");
     const svgEl = doc.querySelector("svg");
@@ -753,7 +916,7 @@ function processImage() {
     paths.forEach(p => {
       const opacity = parseFloat(p.getAttribute("opacity") || "1");
       const fill = p.getAttribute("fill") || "";
-      if (opacity === 0 || fill.includes("rgba") && fill.endsWith(",0)")) {
+      if (opacity === 0 || (fill.includes("rgba") && fill.replace(/\s+/g, "").endsWith(",0)"))) {
         p.remove();
       } else {
         p.setAttribute("stroke", fill);
@@ -772,6 +935,7 @@ function processImage() {
     $("pathStat").textContent = `路径: ${keptCount} 条 | 采样: ${w}×${h}`;
     $("btnExportAI").disabled = keptCount === 0;
     $("btnExportPNG").disabled = keptCount === 0;
+    $("btnAiRefine").disabled = keptCount === 0 || state.isAiRefining;
     applyTransform();
   } else {
     toast("矢量化引擎加载中，请检查网络或刷新页面");
@@ -779,13 +943,212 @@ function processImage() {
 }
 
 // ==========================================
+// 4. AI 语义精修 SVG（本地 Ollama 代理）
+// ==========================================
+function sanitizeSvgClientSide(svgStr, fallbackW, fallbackH) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgStr, "image/svg+xml");
+  if (doc.querySelector("parsererror")) {
+    throw new Error("返回的 SVG 解析失败");
+  }
+  const svgEl = doc.querySelector("svg");
+  if (!svgEl) {
+    throw new Error("未检测到有效的 <svg> 根节点");
+  }
+
+  // 安全清洗
+  const blocked = ["script", "foreignObject", "iframe", "object", "embed", "audio", "video"];
+  blocked.forEach(tag => {
+    Array.from(svgEl.getElementsByTagName(tag)).forEach(el => el.remove());
+  });
+  const all = [svgEl, ...Array.from(svgEl.querySelectorAll("*"))];
+  all.forEach(el => {
+    Array.from(el.attributes).forEach(attr => {
+      const name = attr.name.toLowerCase();
+      const val = (attr.value || "").trim().toLowerCase();
+      if (name.startsWith("on")) {
+        el.removeAttribute(attr.name);
+      } else if (
+        (name === "href" || name === "xlink:href" || name === "src") &&
+        (val.startsWith("javascript:") || val.startsWith("vbscript:") || val.startsWith("data:text/html"))
+      ) {
+        el.removeAttribute(attr.name);
+      }
+    });
+  });
+
+  // 确保 viewBox 与宽高同步
+  let width = fallbackW;
+  let height = fallbackH;
+  const vb = svgEl.getAttribute("viewBox") || svgEl.getAttribute("viewbox");
+  if (vb) {
+    const parts = vb.trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      width = parts[2];
+      height = parts[3];
+    }
+  } else if (fallbackW > 0 && fallbackH > 0) {
+    svgEl.setAttribute("viewBox", `0 0 ${fallbackW} ${fallbackH}`);
+  }
+
+  svgEl.style.borderRadius = "4px";
+  const pathCount = svgEl.querySelectorAll("path,circle,rect,ellipse,polygon,polyline,line").length;
+  return {
+    svgString: new XMLSerializer().serializeToString(svgEl),
+    pathCount,
+    width,
+    height
+  };
+}
+
+$("btnAiRefine").onclick = async () => {
+  if (!state.currentSvgString || state.isAiRefining) return;
+
+  // 提前检查 SVG 字符数，避免无谓等待
+  if (state.currentSvgString.length > AI_MAX_SVG_CHARS) {
+    const msg = `当前 SVG 过长（${state.currentSvgString.length} 字符，建议 ≤ ${AI_MAX_SVG_CHARS}）。请先调高「平滑与纠偏力度」、减少「色彩分层数量」或使用「框选局部」后再精修。`;
+    setAiStatus(msg, "err");
+    toast(msg, 4500);
+    return;
+  }
+
+  const proxyUrl = ($("aiProxyUrl").value || "http://127.0.0.1:8787").trim().replace(/\/+$/, "");
+  const model = ($("aiModelName").value || "gemma4:e4b").trim();
+  const prompt = $("aiPromptInput").value.trim();
+  const mode = $("modeSelect").value;
+  const requestGen = state.traceGeneration;
+  const snapshotBefore = state.currentSvgString;
+  const pathStatBefore = $("pathStat").textContent;
+  const widthBefore = state.svgWidth;
+  const heightBefore = state.svgHeight;
+
+  const controller = new AbortController();
+  state.aiAbortController = controller;
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, AI_REQUEST_TIMEOUT_MS);
+
+  state.isAiRefining = true;
+  $("btnAiRefine").disabled = true;
+  $("btnAiRefine").textContent = "⏳ AI 精修中...";
+  setAiStatus(`正在请求 ${model}（请保持本地代理运行）...`, "busy");
+
+  try {
+    const resp = await fetch(`${proxyUrl}/api/refine-svg`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        svg: snapshotBefore,
+        mode: mode,
+        model: model,
+        prompt: prompt
+      })
+    });
+
+    let data = {};
+    try {
+      data = await resp.json();
+    } catch (_) {
+      throw new Error(`代理返回异常响应（HTTP ${resp.status}）`);
+    }
+
+    if (!resp.ok || !data.ok || !data.svg) {
+      throw new Error(data.error || `精修失败（HTTP ${resp.status}）`);
+    }
+
+    // 如果请求返回时用户已经换图或重新描摹，则丢弃过期结果
+    if (requestGen !== state.traceGeneration) {
+      return;
+    }
+
+    const { svgString, pathCount, width, height } = sanitizeSvgClientSide(
+      data.svg,
+      widthBefore,
+      heightBefore
+    );
+    state.preAiSvgString = snapshotBefore;
+    state.preAiPathStat = pathStatBefore;
+    state.preAiWidth = widthBefore;
+    state.preAiHeight = heightBefore;
+
+    state.currentSvgString = svgString;
+    state.svgWidth = width;
+    state.svgHeight = height;
+
+    $("svgContainer").innerHTML = state.currentSvgString;
+    $("pathStat").textContent = `路径: ${pathCount} 条 | 采样: ${Math.round(width)}×${Math.round(height)} (AI精修)`;
+    $("btnAiUndo").disabled = false;
+    $("btnExportAI").disabled = pathCount === 0;
+    $("btnExportPNG").disabled = pathCount === 0;
+    applyTransform();
+
+    const sec = data.duration_ms ? ` · ${(data.duration_ms / 1000).toFixed(1)}s` : "";
+    setAiStatus(`精修完成：${pathCount} 个图元${sec}`, "ok");
+    toast(`AI 语义精修完成（${pathCount} 个图元${sec}）`);
+  } catch (err) {
+    // 切换图片/参数主动 abort 时静默结束
+    if (requestGen !== state.traceGeneration && !timedOut) return;
+
+    if (timedOut) {
+      const msg = `AI 精修超时（>${Math.round(AI_REQUEST_TIMEOUT_MS / 1000)} 秒），请缩小框选局部或提高平滑纠偏力度后重试`;
+      setAiStatus(msg, "err");
+      toast(msg, 4500);
+    } else if (err && err.name === "AbortError") {
+      setAiStatus("已取消本次 AI 精修请求");
+    } else {
+      const msg = err && err.message ? err.message : String(err);
+      const isNetworkErr =
+        err instanceof TypeError ||
+        /failed to fetch|networkerror|load failed|connection/i.test(msg);
+
+      if (isNetworkErr) {
+        const hint = "未检测到本地代理服务，请双击运行 start_svg_proxy.bat（不影响纯本地描摹导出）";
+        setAiStatus(hint, "err");
+        toast(hint, 4200);
+      } else {
+        setAiStatus(msg, "err");
+        toast(msg, 4000);
+      }
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    if (state.aiAbortController === controller) {
+      state.aiAbortController = null;
+    }
+    state.isAiRefining = false;
+    $("btnAiRefine").textContent = "✨ AI 语义精修 SVG";
+    $("btnAiRefine").disabled = !state.currentSvgString;
+  }
+};
+
+$("btnAiUndo").onclick = () => {
+  if (!state.preAiSvgString) return;
+  state.currentSvgString = state.preAiSvgString;
+  if (state.preAiWidth > 0 && state.preAiHeight > 0) {
+    state.svgWidth = state.preAiWidth;
+    state.svgHeight = state.preAiHeight;
+  }
+  $("svgContainer").innerHTML = state.currentSvgString;
+  $("pathStat").textContent = state.preAiPathStat || `采样: ${state.svgWidth}×${state.svgHeight}`;
+  $("btnExportAI").disabled = false;
+  $("btnExportPNG").disabled = false;
+  clearAiUndoSnapshot();
+  applyTransform();
+  setAiStatus("已撤销 AI 精修，恢复原描摹结果");
+  toast("已恢复到 AI 精修前的原始描摹 SVG");
+};
+
+// ==========================================
 // 导出透明底高清 PNG (支持 1x / 2x / 4x 倍率)
 // ==========================================
 $("btnExportPNG").onclick = () => {
   if (!state.currentSvgString) return;
   const scale = parseInt($("pngScale").value, 10) || 2;
-  const targetW = state.svgWidth * scale;
-  const targetH = state.svgHeight * scale;
+  const targetW = Math.max(1, Math.round(state.svgWidth * scale));
+  const targetH = Math.max(1, Math.round(state.svgHeight * scale));
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(state.currentSvgString, "image/svg+xml");
@@ -816,8 +1179,226 @@ $("btnExportPNG").onclick = () => {
       toast(`已导出透明底 PNG (${targetW}×${targetH}px)`);
     }, "image/png");
   };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    toast("PNG 渲染失败，请检查当前 SVG 是否合法");
+  };
   img.src = url;
 };
+
+// ==========================================
+// 颜色与路径解析工具（增强 .ai 导出兼容性）
+// ==========================================
+const NAMED_COLORS = {
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  red: [255, 0, 0],
+  green: [0, 128, 0],
+  lime: [0, 255, 0],
+  blue: [0, 0, 255],
+  yellow: [255, 255, 0],
+  cyan: [0, 255, 255],
+  aqua: [0, 255, 255],
+  magenta: [255, 0, 255],
+  fuchsia: [255, 0, 255],
+  gray: [128, 128, 128],
+  grey: [128, 128, 128],
+  silver: [192, 192, 192],
+  maroon: [128, 0, 0],
+  navy: [0, 0, 128],
+  olive: [128, 128, 0],
+  purple: [128, 0, 128],
+  teal: [0, 128, 128],
+  orange: [255, 165, 0],
+  pink: [255, 192, 203],
+  brown: [165, 42, 42],
+  gold: [255, 215, 0]
+};
+
+function parseFillToRgb(fill) {
+  if (!fill) return null;
+  const f = fill.trim().toLowerCase();
+  if (!f || f === "none" || f === "transparent") return null;
+
+  if (Object.prototype.hasOwnProperty.call(NAMED_COLORS, f)) {
+    return NAMED_COLORS[f];
+  }
+
+  const rgbaMatch = f.match(/^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/);
+  if (rgbaMatch) {
+    if (rgbaMatch[4] !== undefined) {
+      const aRaw = rgbaMatch[4];
+      const alpha = aRaw.endsWith("%") ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+      if (isNaN(alpha) || alpha <= 0) return null;
+    }
+    const ch = v => {
+      const n = v.endsWith("%") ? Math.round((parseFloat(v) / 100) * 255) : Math.round(parseFloat(v));
+      return Math.max(0, Math.min(255, isNaN(n) ? 0 : n));
+    };
+    return [ch(rgbaMatch[1]), ch(rgbaMatch[2]), ch(rgbaMatch[3])];
+  }
+
+  const hexMatch = f.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
+  if (hexMatch) {
+    let hex = hexMatch[1];
+    if (hex.length === 3 || hex.length === 4) {
+      hex = hex.split("").map(c => c + c).join("");
+    }
+    if (hex.length === 8 && parseInt(hex.slice(6, 8), 16) === 0) return null;
+    return [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16)
+    ];
+  }
+
+  return null;
+}
+
+function getEffectiveFill(el) {
+  let cur = el;
+  while (cur && cur.nodeType === 1) {
+    const style = cur.getAttribute("style") || "";
+    const styleFill = style.match(/(?:^|;)\s*fill\s*:\s*([^;]+)/i);
+    if (styleFill) return styleFill[1].trim();
+    const attrFill = cur.getAttribute("fill");
+    if (attrFill !== null) return attrFill.trim();
+    cur = cur.parentElement;
+  }
+  return "rgb(0,0,0)";
+}
+
+function isTransparentElement(el) {
+  const op = parseFloat(el.getAttribute("opacity") || "1");
+  const fop = parseFloat(el.getAttribute("fill-opacity") || "1");
+  if (op === 0 || fop === 0) return true;
+  const style = el.getAttribute("style") || "";
+  const mOp = style.match(/(?:^|;)\s*fill-opacity\s*:\s*([0-9.]+)/i);
+  if (mOp && parseFloat(mOp[1]) === 0) return true;
+  return false;
+}
+
+// 完整支持 SVG M/m, L/l, H/h, V/v, C/c, S/s, Q/q, T/t, Z/z 命令及隐式重复参数
+function svgPathToPdfStream(d, h) {
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens) return "";
+
+  const isCmd = t => /^[a-zA-Z]$/.test(t);
+  let i = 0;
+  let cmd = "";
+  let cx = 0, cy = 0;
+  let sx = 0, sy = 0;
+  let lastCtrlX = 0, lastCtrlY = 0;
+  let lastCmd = "";
+  let out = "";
+
+  const nextNum = () => parseFloat(tokens[i++]);
+  const hasNum = () => i < tokens.length && !isCmd(tokens[i]);
+
+  while (i < tokens.length) {
+    if (isCmd(tokens[i])) {
+      cmd = tokens[i++];
+    } else if (cmd === "M") {
+      cmd = "L";
+    } else if (cmd === "m") {
+      cmd = "l";
+    } else if (!cmd) {
+      break;
+    }
+
+    if (cmd === "M" || cmd === "m") {
+      if (!hasNum()) break;
+      const x = nextNum(), y = nextNum();
+      cx = cmd === "m" ? cx + x : x;
+      cy = cmd === "m" ? cy + y : y;
+      sx = cx; sy = cy;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} m\n`;
+      lastCmd = cmd;
+      // M/m 后紧跟的多余坐标对按 L/l 处理
+      cmd = cmd === "m" ? "l" : "L";
+    } else if (cmd === "L" || cmd === "l") {
+      if (!hasNum()) break;
+      const x = nextNum(), y = nextNum();
+      cx = cmd === "l" ? cx + x : x;
+      cy = cmd === "l" ? cy + y : y;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
+      lastCmd = cmd;
+    } else if (cmd === "H" || cmd === "h") {
+      if (!hasNum()) break;
+      const x = nextNum();
+      cx = cmd === "h" ? cx + x : x;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
+      lastCmd = cmd;
+    } else if (cmd === "V" || cmd === "v") {
+      if (!hasNum()) break;
+      const y = nextNum();
+      cy = cmd === "v" ? cy + y : y;
+      out += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
+      lastCmd = cmd;
+    } else if (cmd === "C" || cmd === "c") {
+      if (i + 5 >= tokens.length) break;
+      let c1x = nextNum(), c1y = nextNum();
+      let c2x = nextNum(), c2y = nextNum();
+      let ex = nextNum(), ey = nextNum();
+      if (cmd === "c") {
+        c1x += cx; c1y += cy; c2x += cx; c2y += cy; ex += cx; ey += cy;
+      }
+      out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
+      lastCtrlX = c2x; lastCtrlY = c2y;
+      cx = ex; cy = ey;
+      lastCmd = cmd;
+    } else if (cmd === "S" || cmd === "s") {
+      if (i + 3 >= tokens.length) break;
+      const c1x = /[CcSs]/.test(lastCmd) ? 2 * cx - lastCtrlX : cx;
+      const c1y = /[CcSs]/.test(lastCmd) ? 2 * cy - lastCtrlY : cy;
+      let c2x = nextNum(), c2y = nextNum();
+      let ex = nextNum(), ey = nextNum();
+      if (cmd === "s") {
+        c2x += cx; c2y += cy; ex += cx; ey += cy;
+      }
+      out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
+      lastCtrlX = c2x; lastCtrlY = c2y;
+      cx = ex; cy = ey;
+      lastCmd = cmd;
+    } else if (cmd === "Q" || cmd === "q") {
+      if (i + 3 >= tokens.length) break;
+      let qx = nextNum(), qy = nextNum();
+      let ex = nextNum(), ey = nextNum();
+      if (cmd === "q") {
+        qx += cx; qy += cy; ex += cx; ey += cy;
+      }
+      const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
+      const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
+      out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
+      lastCtrlX = qx; lastCtrlY = qy;
+      cx = ex; cy = ey;
+      lastCmd = cmd;
+    } else if (cmd === "T" || cmd === "t") {
+      if (i + 1 >= tokens.length) break;
+      const qx = /[QqTt]/.test(lastCmd) ? 2 * cx - lastCtrlX : cx;
+      const qy = /[QqTt]/.test(lastCmd) ? 2 * cy - lastCtrlY : cy;
+      let ex = nextNum(), ey = nextNum();
+      if (cmd === "t") {
+        ex += cx; ey += cy;
+      }
+      const c1x = cx + (2 / 3) * (qx - cx), c1y = cy + (2 / 3) * (qy - cy);
+      const c2x = ex + (2 / 3) * (qx - ex), c2y = ey + (2 / 3) * (qy - ey);
+      out += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
+      lastCtrlX = qx; lastCtrlY = qy;
+      cx = ex; cy = ey;
+      lastCmd = cmd;
+    } else if (cmd === "Z" || cmd === "z") {
+      out += `h\n`;
+      cx = sx; cy = sy;
+      lastCmd = cmd;
+    } else {
+      // 跳过未支持的命令参数（如 A/a），避免死循环
+      while (hasNum()) i++;
+      lastCmd = cmd;
+    }
+  }
+  return out;
+}
 
 // ==========================================
 // 导出 Adobe Illustrator (.ai) 纯矢量文件
@@ -830,58 +1411,45 @@ $("btnExportAI").onclick = () => {
   const w = state.svgWidth, h = state.svgHeight;
 
   let stream = "";
+  let exportedCount = 0;
+
   paths.forEach(p => {
-    const fill = p.getAttribute("fill") || "rgb(0,0,0)";
-    const rgb = fill.match(/\d+/g);
+    if (isTransparentElement(p)) return;
+    const fill = getEffectiveFill(p);
+    const rgb = parseFillToRgb(fill);
     if (!rgb) return;
-    const r = (parseInt(rgb[0]) / 255).toFixed(3);
-    const g = (parseInt(rgb[1]) / 255).toFixed(3);
-    const b = (parseInt(rgb[2]) / 255).toFixed(3);
-    stream += `${r} ${g} ${b} rg\n`;
-
     const d = p.getAttribute("d") || "";
-    const tokens = d.match(/[MLQCZmlqcz]|[-+]?[0-9]*\.?[0-9]+/g);
-    if (!tokens) return;
+    const pathStream = svgPathToPdfStream(d, h);
+    if (!pathStream) return;
 
-    let i = 0, cx = 0, cy = 0;
-    while (i < tokens.length) {
-      const cmd = tokens[i++];
-      if (cmd === "M") {
-        cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
-        stream += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} m\n`;
-      } else if (cmd === "L") {
-        cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
-        stream += `${cx.toFixed(2)} ${(h - cy).toFixed(2)} l\n`;
-      } else if (cmd === "Q") {
-        const qx = parseFloat(tokens[i++]), qy = parseFloat(tokens[i++]);
-        const ex = parseFloat(tokens[i++]), ey = parseFloat(tokens[i++]);
-        const c1x = cx + (2/3) * (qx - cx), c1y = cy + (2/3) * (qy - cy);
-        const c2x = ex + (2/3) * (qx - ex), c2y = ey + (2/3) * (qy - ey);
-        stream += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${ex.toFixed(2)} ${(h - ey).toFixed(2)} c\n`;
-        cx = ex; cy = ey;
-      } else if (cmd === "C") {
-        const c1x = parseFloat(tokens[i++]), c1y = parseFloat(tokens[i++]);
-        const c2x = parseFloat(tokens[i++]), c2y = parseFloat(tokens[i++]);
-        cx = parseFloat(tokens[i++]); cy = parseFloat(tokens[i++]);
-        stream += `${c1x.toFixed(2)} ${(h - c1y).toFixed(2)} ${c2x.toFixed(2)} ${(h - c2y).toFixed(2)} ${cx.toFixed(2)} ${(h - cy).toFixed(2)} c\n`;
-      } else if (cmd === "Z" || cmd === "z") {
-        stream += `h\n`;
-      }
-    }
-    stream += `f*\n`;
+    const r = (rgb[0] / 255).toFixed(3);
+    const g = (rgb[1] / 255).toFixed(3);
+    const b = (rgb[2] / 255).toFixed(3);
+    stream += `${r} ${g} ${b} rg\n${pathStream}f*\n`;
+    exportedCount++;
   });
 
+  if (exportedCount === 0) {
+    toast("未找到可导出的有效 <path> 填充路径");
+    return;
+  }
+
+  const encoder = new TextEncoder();
+  const streamBytes = encoder.encode(stream).length;
   const objs = [
     `1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj`,
     `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj`,
     `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Contents 4 0 R >> endobj`,
-    `4 0 obj << /Length ${stream.length} >> stream\n${stream}endstream endobj`
+    `4 0 obj << /Length ${streamBytes} >> stream\n${stream}endstream endobj`
   ];
 
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
-  for (const obj of objs) { offsets.push(pdf.length); pdf += obj + "\n"; }
-  const xrefPos = pdf.length;
+  for (const obj of objs) {
+    offsets.push(encoder.encode(pdf).length);
+    pdf += obj + "\n";
+  }
+  const xrefPos = encoder.encode(pdf).length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
   for (let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
   pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
@@ -893,7 +1461,7 @@ $("btnExportAI").onclick = () => {
   a.download = `${state.fileName}${suffix}_矢量.ai`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`已导出多色矢量文件：${state.fileName}${suffix}_矢量.ai`);
+  toast(`已导出多色矢量文件：${state.fileName}${suffix}_矢量.ai（${exportedCount} 条路径）`);
 };
 </script>
 </body>
