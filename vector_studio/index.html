@@ -352,7 +352,7 @@
 <header>
   <div class="brand">
     <span>墨矢工坊 · VECTOR STUDIO</span>
-    <span class="badge">v2 · JSON 切片 · .AI 描边与镂空</span>
+    <span class="badge">v2.2 · JSON 切片 · 双设备对齐</span>
   </div>
   <div class="header-actions">
     <input type="file" id="fileInput" accept="image/*" hidden />
@@ -492,7 +492,7 @@
               <label class="ai-field-label" for="aiModelName">模型名称（自动探测本地 Ollama）</label>
               <div class="ai-model-row">
                 <select id="aiModelName">
-                  <option value="gemma4-e4b:latest">gemma4-e4b:latest</option>
+                  <option value="gemma4:e4b">gemma4:e4b</option>
                 </select>
                 <button id="btnRefreshModels" type="button" title="重新扫描本地 Ollama 模型">↻</button>
               </div>
@@ -514,10 +514,10 @@
 <canvas id="workCanvas" hidden></canvas>
 
 <script>
-const AI_INTENT_TIMEOUT_MS = 45000;
+let AI_INTENT_TIMEOUT_MS = 125000; // 默认 125s，略大于代理 120s；连通 /api/health 后自动同步
 const DEFAULT_PROXY_URL = "http://127.0.0.1:8787";
 const OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags";
-const DEFAULT_AI_MODEL = "gemma4-e4b:latest";
+const DEFAULT_AI_MODEL = "gemma4:e4b";
 
 const TRACE_PROFILES = {
   calligraphy: {
@@ -537,12 +537,9 @@ const state = {
   img: null,
   fileName: "vector_art",
   cropRect: null,
-  // 层 2：纯描摹底稿（只受 UI 勾选框 / 滑块 / 裁剪框影响，永不被后置 AI 污染）
   baseSvgString: "",
   basePathCount: 0,
-  // 层 3：后置矢量精修配方数组（JSON 切片）
   vectorOps: [],
-  // 最终渲染与统一导出出口（baseSvgString + vectorOps -> currentSvgString）
   currentSvgString: "",
   svgWidth: 0,
   svgHeight: 0,
@@ -573,10 +570,6 @@ const writeStorage = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {
 const savedUrl = readStorage(AI_STORAGE_KEYS.proxyUrl);
 let savedModel = readStorage(AI_STORAGE_KEYS.model);
 if (savedUrl) $("aiProxyUrl").value = savedUrl;
-if (savedModel === "gemma4:e4b") {
-  savedModel = DEFAULT_AI_MODEL;
-  writeStorage(AI_STORAGE_KEYS.model, savedModel);
-}
 
 $("aiProxyUrl").addEventListener("change", () => {
   writeStorage(AI_STORAGE_KEYS.proxyUrl, $("aiProxyUrl").value.trim());
@@ -587,18 +580,27 @@ $("aiModelName").addEventListener("change", () => {
   if (val) { savedModel = val; writeStorage(AI_STORAGE_KEYS.model, val); }
 });
 
-function populateModelSelect(models) {
+function normModelKey(name) {
+  return String(name || "").trim().toLowerCase().replace(/:latest$/, "").replace(/[^a-z0-9]/g, "");
+}
+
+function populateModelSelect(models, loadedModels = []) {
   const select = $("aiModelName");
+  const savedKey = savedModel ? normModelKey(savedModel) : "";
+
   const preferred =
     (savedModel && models.includes(savedModel) ? savedModel : null) ||
-    models.find(n => n.includes("gemma4-e4b")) ||
-    models.find(n => n.includes("gemma4")) ||
+    (savedKey ? models.find(n => normModelKey(n) === savedKey) : null) ||
+    loadedModels.find(n => models.includes(n) && n.toLowerCase().includes("gemma4")) ||
+    models.find(n => n.toLowerCase().includes("gemma4") && n.toLowerCase().includes("e4b")) ||
+    models.find(n => n.toLowerCase().includes("gemma4")) ||
     models[0];
+
   select.innerHTML = "";
   models.forEach(name => {
     const opt = document.createElement("option");
     opt.value = name;
-    opt.textContent = name;
+    opt.textContent = loadedModels.includes(name) ? `${name}（显存热驻留）` : name;
     if (name === preferred) opt.selected = true;
     select.appendChild(opt);
   });
@@ -606,24 +608,43 @@ function populateModelSelect(models) {
   writeStorage(AI_STORAGE_KEYS.model, preferred);
 }
 
+async function fetchJsonWithTimeout(url, ms = 3500) {
+  const ac = new AbortController();
+  const tid = setTimeout(() => ac.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ac.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
 async function loadOllamaModels() {
   const select = $("aiModelName");
   if (!select) return;
   const proxyUrl = ($("aiProxyUrl").value || DEFAULT_PROXY_URL).trim().replace(/\/+$/, "");
-  const sources = [
-    { url: `${proxyUrl}/api/tags`, parse: d => (d.models || []).map(m => m.name).filter(Boolean) },
-    { url: `${proxyUrl}/api/health`, parse: d => (d.installed_models || []).filter(Boolean) },
-    { url: OLLAMA_TAGS_URL, parse: d => (d.models || []).map(m => m.name).filter(Boolean) }
-  ];
-  for (const src of sources) {
-    try {
-      const res = await fetch(src.url);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const models = src.parse(data);
-      if (models.length > 0) { populateModelSelect(models); return; }
-    } catch (_) {}
+
+  const health = await fetchJsonWithTimeout(`${proxyUrl}/api/health`, 3500);
+  if (health && Array.isArray(health.installed_models) && health.installed_models.length > 0) {
+    if (health.config && Number(health.config.intent_timeout) > 0) {
+      AI_INTENT_TIMEOUT_MS = (Number(health.config.intent_timeout) + 5) * 1000;
+    }
+    populateModelSelect(health.installed_models, health.loaded_models || []);
+    return;
   }
+
+  for (const url of [`${proxyUrl}/api/tags`, OLLAMA_TAGS_URL]) {
+    const data = await fetchJsonWithTimeout(url, 3000);
+    const models = data ? (data.models || []).map(m => m.name).filter(Boolean) : [];
+    if (models.length > 0) {
+      populateModelSelect(models, []);
+      return;
+    }
+  }
+
   const fallback = savedModel || DEFAULT_AI_MODEL;
   select.innerHTML = `<option value="${fallback}">${fallback}（未扫描到列表）</option>`;
 }
@@ -658,8 +679,7 @@ function renderOpTags() {
   state.vectorOps.forEach((op, idx) => {
     const tag = document.createElement("span");
     tag.className = "ops-tag";
-    const text = document.createTextNode(describeOp(op));
-    tag.appendChild(text);
+    tag.appendChild(document.createTextNode(describeOp(op)));
     const btn = document.createElement("button");
     btn.textContent = "×";
     btn.title = "移除这一条后置精修";
@@ -1037,7 +1057,6 @@ function processImage() {
   state.baseSvgString = new XMLSerializer().serializeToString(svgEl);
   state.basePathCount = keptCount;
 
-  // 自动重放当前已有的后置 AI 配方（互不覆盖）
   renderFinalSvg();
 }
 
@@ -1071,7 +1090,6 @@ function makeCutoutSubpath(shape, cx, cy, r) {
     }
     return `M ${pts.join(" L ")} Z`;
   }
-  // 默认：triangle（小三角形）
   const pts = [];
   for (let i = 0; i < 3; i++) {
     const a = rot + (i * Math.PI * 2) / 3;
@@ -1084,7 +1102,6 @@ function applyCutoutOp(svgEl, op) {
   const paths = Array.from(svgEl.querySelectorAll("path"));
   if (paths.length === 0) return;
 
-  // 临时挂载到隐藏 SVG 上以使用浏览器原生 getBBox() 和 isPointInFill()
   const host = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   host.style.position = "fixed";
   host.style.left = "-99999px";
@@ -1116,7 +1133,6 @@ function applyCutoutOp(svgEl, op) {
     const pt = host.createSVGPoint();
 
     for (let attempt = 0; attempt < maxAttempts && placed.length < count; attempt++) {
-      // 按包围盒面积权重随机挑一个路径
       let pick = Math.random() * totalArea;
       let target = valid[0];
       for (const item of valid) {
@@ -1130,7 +1146,6 @@ function applyCutoutOp(svgEl, op) {
 
       if (!target.clone.isPointInFill(pt)) continue;
 
-      // 多点检查边缘，确保镂空形状大部分落在笔画内部
       const probeR = baseR * 0.72;
       let insideEdges = 0;
       for (let k = 0; k < 4; k++) {
@@ -1140,15 +1155,12 @@ function applyCutoutOp(svgEl, op) {
         if (target.clone.isPointInFill(pt)) insideEdges++;
       }
       if (insideEdges < 3) continue;
-
-      // 防重叠检查
       if (placed.some(q => Math.hypot(q.x - x, q.y - y) < minDist)) continue;
 
       const r = baseR * (0.85 + Math.random() * 0.3);
       placed.push({ x, y, r, target });
     }
 
-    // 把小形状直接作为子路径拼进原路径 d 属性（evenodd 复合路径，PNG 与 .AI 均真实镂空！）
     placed.forEach(({ x, y, r, target }) => {
       const sub = makeCutoutSubpath(op.shape || "triangle", x, y, r);
       const oldD = (target.orig.getAttribute("d") || "").trim();
@@ -1239,7 +1251,7 @@ function renderFinalSvg() {
   applyTransform();
 }
 
-// ===== AI 口语意图解析（只传一句话，1~2 秒返回 JSON 切片） =====
+// ===== AI 口语意图解析（自适应超时 + 实时计时） =====
 $("btnAiRefine").onclick = async () => {
   if (!state.baseSvgString || state.isAiRefining) return;
   const prompt = $("aiPromptInput").value.trim();
@@ -1266,6 +1278,13 @@ $("btnAiRefine").onclick = async () => {
   let timedOut = false;
   const timeoutId = setTimeout(() => { timedOut = true; controller.abort(); }, AI_INTENT_TIMEOUT_MS);
 
+  const startMs = Date.now();
+  const progressTimer = setInterval(() => {
+    const sec = Math.floor((Date.now() - startMs) / 1000);
+    const hint = sec >= 8 ? "（首次冷启动加载中，请勿刷新）" : "";
+    setAiStatus(`正在解析口语指令（${model}）· 已等待 ${sec}s${hint}`, "busy");
+  }, 1000);
+
   state.isAiRefining = true;
   $("btnAiRefine").disabled = true;
   $("btnAiRefine").textContent = "⏳ 解析指令中...";
@@ -1281,13 +1300,12 @@ $("btnAiRefine").onclick = async () => {
 
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.ok || !data.intent) {
-      throw new Error(data.error || `解析失败（HTTP ${resp.status}）——请确认代理已重启加载 v2.0`);
+      throw new Error(data.error || `解析失败（HTTP ${resp.status}）——请确认代理已重启加载 v2.2`);
     }
 
     const intent = data.intent;
     let needRetrace = false;
 
-    // 严格遵守：只有非 null 的字段才同步更新 UI 开关，绝不误碰用户已勾选的选项
     const pre = intent.preprocess || {};
     if (typeof pre.removeWhite === "boolean" && pre.removeWhite !== $("chkRemoveWhite").checked) {
       $("chkRemoveWhite").checked = pre.removeWhite; needRetrace = true;
@@ -1319,10 +1337,8 @@ $("btnAiRefine").onclick = async () => {
       needRetrace = true;
     }
 
-    // 叠加后置矢量算子
     const newOps = Array.isArray(intent.vectorOps) ? intent.vectorOps : [];
     if (newOps.length > 0) {
-      // 同类互斥算子自动替换，避免重复堆叠冲突
       newOps.forEach(op => {
         if (op.op === "recolor" || op.op === "toStroke") {
           state.vectorOps = state.vectorOps.filter(x => x.op !== "recolor" && x.op !== "toStroke");
@@ -1342,8 +1358,9 @@ $("btnAiRefine").onclick = async () => {
     toast(`精修完成${sec}`);
   } catch (err) {
     if (timedOut) {
-      setAiStatus("意图解析超时，请重试", "err");
-      toast("意图解析超时，请重试", 3800);
+      const limSec = Math.round(AI_INTENT_TIMEOUT_MS / 1000);
+      setAiStatus(`意图解析超时（>${limSec}s），请重试`, "err");
+      toast(`意图解析超时（>${limSec}s），请重试`, 3800);
     } else if (err && err.name === "AbortError") {
       setAiStatus("已取消本次精修请求");
     } else {
@@ -1353,6 +1370,7 @@ $("btnAiRefine").onclick = async () => {
     }
   } finally {
     clearTimeout(timeoutId);
+    clearInterval(progressTimer);
     if (state.aiAbortController === controller) state.aiAbortController = null;
     state.isAiRefining = false;
     $("btnAiRefine").textContent = "✨ 执行口语精修";
@@ -1407,7 +1425,7 @@ $("btnExportPNG").onclick = () => {
   img.src = url;
 };
 
-// ===== 颜色与路径解析工具（升级支持 fill + stroke + evenodd 复合路径） =====
+// ===== 颜色与路径解析工具 =====
 const NAMED_COLORS = {
   black: [0,0,0], white: [255,255,255], red: [255,0,0], green: [0,128,0],
   blue: [0,0,255], yellow: [255,255,0], cyan: [0,255,255], gray: [128,128,128],
