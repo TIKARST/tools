@@ -2,3 +2,13 @@ __pycache__/
 *.py[cod]
 .env
 *.vbs
+*.bak
+*.bak.*
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

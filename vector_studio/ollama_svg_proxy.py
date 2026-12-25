@@ -46,19 +46,60 @@ def _parse_keep_alive(raw: str) -> Union[int, str]:
         return s
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError:
+        print(f"[警告] 环境变量 {name}={raw!r} 不是有效整数，已回退默认值 {default}", file=sys.stderr)
+        return default
+
+
+def _parse_allowed_origins(raw: str) -> List[str]:
+    defaults = [
+        "https://tikarst.github.io",
+        "http://127.0.0.1",
+        "http://localhost",
+        "null",
+    ]
+    extra = [item.strip().rstrip("/") for item in (raw or "").split(",") if item.strip()]
+    seen = set()
+    result: List[str] = []
+    for item in defaults + extra:
+        if item not in seen:
+            seen.add(item)
+            result.append(item)
+    return result
+
+
+def _is_origin_allowed(origin: str, allowed_origins: List[str]) -> bool:
+    if not origin:
+        return False
+    norm = origin.rstrip("/")
+    if norm in allowed_origins:
+        return True
+    # 兼容本地 http://127.0.0.1:<port> 与 http://localhost:<port>
+    if re.match(r"^http://(127\.0\.0\.1|localhost)(:\d+)?$", norm, re.IGNORECASE):
+        return ("http://127.0.0.1" in allowed_origins) or ("http://localhost" in allowed_origins)
+    return False
+
+
 # ==================== 默认配置（支持环境变量 / CLI 覆盖） ====================
 DEFAULT_HOST = os.environ.get("SVG_PROXY_HOST", "127.0.0.1")
-DEFAULT_PORT = int(os.environ.get("SVG_PROXY_PORT", os.environ.get("PORT", "8787")))
+DEFAULT_PORT = _env_int("SVG_PROXY_PORT", _env_int("PORT", 8787))
 DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 DEFAULT_MODEL = os.environ.get("MODEL", os.environ.get("OLLAMA_MODEL", "gemma4:e4b")).strip()
 
-DEFAULT_TIMEOUT = int(os.environ.get("REQUEST_TIMEOUT", "180"))
-DEFAULT_INTENT_TIMEOUT = int(os.environ.get("INTENT_TIMEOUT", "120"))
-DEFAULT_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "8192"))
-DEFAULT_INTENT_NUM_CTX = int(os.environ.get("INTENT_NUM_CTX", "2048"))
-DEFAULT_INTENT_NUM_PREDICT = int(os.environ.get("INTENT_NUM_PREDICT", "384"))
+DEFAULT_TIMEOUT = _env_int("REQUEST_TIMEOUT", 180)
+DEFAULT_INTENT_TIMEOUT = _env_int("INTENT_TIMEOUT", 120)
+DEFAULT_NUM_CTX = _env_int("OLLAMA_NUM_CTX", 8192)
+DEFAULT_INTENT_NUM_CTX = _env_int("INTENT_NUM_CTX", 2048)
+DEFAULT_INTENT_NUM_PREDICT = _env_int("INTENT_NUM_PREDICT", 384)
 DEFAULT_KEEP_ALIVE = os.environ.get("OLLAMA_KEEP_ALIVE", "15m")
-DEFAULT_MAX_SVG_CHARS = int(os.environ.get("MAX_SVG_CHARS", "60000"))
+DEFAULT_MAX_SVG_CHARS = _env_int("MAX_SVG_CHARS", 60000)
+ALLOWED_ORIGINS = _parse_allowed_origins(os.environ.get("ALLOWED_ORIGINS", ""))
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
 PROXY_VERSION = "2.2"
@@ -438,22 +479,23 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 def make_handler(cfg: ProxyConfig):
     class SvgProxyHandler(BaseHTTPRequestHandler):
         server_version = f"VectorStudioSvgProxy/{PROXY_VERSION}"
+        timeout = 30
 
         def _set_cors_headers(self) -> None:
             raw_origin = self.headers.get("Origin")
             origin = raw_origin.replace("\r", "").replace("\n", "").strip() if raw_origin else ""
-            if origin:
+            if origin and _is_origin_allowed(origin, ALLOWED_ORIGINS):
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
-            else:
-                self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Accept, X-Requested-With, Access-Control-Request-Private-Network",
-            )
-            self.send_header("Access-Control-Allow-Private-Network", "true")
-            self.send_header("Access-Control-Max-Age", "600")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type, Accept, X-Requested-With, Access-Control-Request-Private-Network",
+                )
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+                self.send_header("Access-Control-Max-Age", "600")
+            elif not origin:
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 
         def _send_json(self, status_code: int, payload: Dict[str, Any]) -> None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

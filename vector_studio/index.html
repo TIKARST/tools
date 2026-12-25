@@ -646,7 +646,11 @@ async function loadOllamaModels() {
   }
 
   const fallback = savedModel || DEFAULT_AI_MODEL;
-  select.innerHTML = `<option value="${fallback}">${fallback}（未扫描到列表）</option>`;
+  select.innerHTML = "";
+  const opt = document.createElement("option");
+  opt.value = fallback;
+  opt.textContent = `${fallback}（未扫描到列表）`;
+  select.appendChild(opt);
 }
 
 $("btnRefreshModels").onclick = () => { toast("正在重新扫描本地 Ollama 模型..."); loadOllamaModels(); };
@@ -1035,21 +1039,57 @@ function processImage() {
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgStr, "image/svg+xml");
   const svgEl = doc.querySelector("svg");
+  if (!svgEl || doc.querySelector("parsererror")) {
+    toast("矢量化结果解析失败，请调整参数或更换图片重试");
+    return;
+  }
   const paths = Array.from(svgEl.querySelectorAll("path"));
 
+  // 临时挂载以精确测量每个路径的包围盒，自动屏蔽贴满画布的背景大框
+  const measureHost = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  measureHost.style.position = "fixed";
+  measureHost.style.left = "-99999px";
+  measureHost.style.top = "-99999px";
+  measureHost.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  measureHost.setAttribute("width", String(w));
+  measureHost.setAttribute("height", String(h));
+  document.body.appendChild(measureHost);
+
   let keptCount = 0;
-  paths.forEach(p => {
-    const opacity = parseFloat(p.getAttribute("opacity") || "1");
-    const fill = p.getAttribute("fill") || "";
-    if (opacity === 0 || (fill.includes("rgba") && fill.replace(/\s+/g, "").endsWith(",0)"))) {
-      p.remove();
-    } else {
+  try {
+    paths.forEach(p => {
+      const opacity = parseFloat(p.getAttribute("opacity") || "1");
+      const fill = p.getAttribute("fill") || "";
+      if (opacity === 0 || (fill.includes("rgba") && fill.replace(/\s+/g, "").endsWith(",0)"))) {
+        p.remove();
+        return;
+      }
+
+      // 检测是否为覆盖整张选区画布的纯背景框（宽高 >= 96%）
+      const clone = p.cloneNode(true);
+      measureHost.appendChild(clone);
+      let isCanvasFrame = false;
+      try {
+        const bb = clone.getBBox();
+        if (bb.width >= w * 0.96 && bb.height >= h * 0.96) {
+          isCanvasFrame = true;
+        }
+      } catch (_) {}
+      measureHost.removeChild(clone);
+
+      if (isCanvasFrame) {
+        p.remove();
+        return;
+      }
+
       p.setAttribute("stroke", fill);
       p.setAttribute("stroke-width", "0.4");
       p.setAttribute("stroke-linejoin", "round");
       keptCount++;
-    }
-  });
+    });
+  } finally {
+    document.body.removeChild(measureHost);
+  }
 
   svgEl.style.borderRadius = "4px";
   state.svgWidth = w;
@@ -1177,6 +1217,10 @@ function renderFinalSvg() {
   const parser = new DOMParser();
   const doc = parser.parseFromString(state.baseSvgString, "image/svg+xml");
   const svgEl = doc.querySelector("svg");
+  if (!svgEl || doc.querySelector("parsererror")) {
+    toast("矢量底稿解析失败，请重新导入图片");
+    return;
+  }
 
   const getShapes = () => Array.from(svgEl.querySelectorAll("path, rect, circle, ellipse, polygon, polyline"));
 
@@ -1185,13 +1229,19 @@ function renderFinalSvg() {
       const minArea = op.minArea || 40;
       const host = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       host.style.position = "fixed"; host.style.left = "-99999px";
+      host.setAttribute("viewBox", svgEl.getAttribute("viewBox") || `0 0 ${state.svgWidth} ${state.svgHeight}`);
+      host.setAttribute("width", String(state.svgWidth || 800));
+      host.setAttribute("height", String(state.svgHeight || 800));
       document.body.appendChild(host);
       try {
         getShapes().forEach(el => {
           const c = el.cloneNode(true);
           host.appendChild(c);
-          const bb = c.getBBox();
-          if (bb.width * bb.height < minArea) el.remove();
+          try {
+            const bb = c.getBBox();
+            if (bb.width * bb.height < minArea) el.remove();
+          } catch (_) {}
+          host.removeChild(c);
         });
       } finally { document.body.removeChild(host); }
     } else if (op.op === "recolor") {
@@ -1396,6 +1446,10 @@ $("btnExportPNG").onclick = () => {
   const parser = new DOMParser();
   const doc = parser.parseFromString(state.currentSvgString, "image/svg+xml");
   const svgEl = doc.querySelector("svg");
+  if (!svgEl || doc.querySelector("parsererror")) {
+    toast("SVG 内容异常，无法导出 PNG");
+    return;
+  }
   svgEl.setAttribute("width", targetW);
   svgEl.setAttribute("height", targetH);
   const serialized = new XMLSerializer().serializeToString(svgEl);
@@ -1412,12 +1466,17 @@ $("btnExportPNG").onclick = () => {
     ctx.drawImage(img, 0, 0, targetW, targetH);
     URL.revokeObjectURL(url);
     canvas.toBlob(pngBlob => {
+      if (!pngBlob) {
+        toast("PNG 编码失败（可能尺寸过大，请降低导出倍率）");
+        return;
+      }
       const suffix = state.cropRect ? "_局部" : "";
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(pngBlob);
+      const href = URL.createObjectURL(pngBlob);
+      a.href = href;
       a.download = `${state.fileName}${suffix}_透明_${scale}x.png`;
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
       toast(`已导出透明底 PNG (${targetW}×${targetH}px)`);
     }, "image/png");
   };
@@ -1592,10 +1651,11 @@ $("btnExportAI").onclick = () => {
   const suffix = state.cropRect ? "_局部" : "";
   const blob = new Blob([pdf], { type: "application/postscript" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  const href = URL.createObjectURL(blob);
+  a.href = href;
   a.download = `${state.fileName}${suffix}_矢量.ai`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
   toast(`已导出矢量文件：${state.fileName}${suffix}_矢量.ai（${exportedCount} 条路径，含描边/镂空）`);
 };
 </script>

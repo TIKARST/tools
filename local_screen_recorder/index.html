@@ -949,6 +949,7 @@
 
       async function startRecording() {
         if (!checkCompatibility()) return;
+        startBtn.disabled = true;
 
         const fps = Number(fpsSelect.value) || 30;
         const bitrate = Number(qualitySelect.value) || 5000000;
@@ -961,6 +962,7 @@
             audio: wantSysAudio
           });
         } catch (err) {
+          startBtn.disabled = false;
           showToast("已取消选择或未授予屏幕权限");
           return;
         }
@@ -1008,7 +1010,6 @@
           }
         });
 
-        startBtn.disabled = true;
         if (countdownToggle.checked) {
           await runCountdown(3);
         }
@@ -1051,10 +1052,26 @@
           }
         };
 
+        mediaRecorder.onerror = (event) => {
+          cleanupStreams();
+          recordedChunks = [];
+          recordedBytes = 0;
+          setStatus("idle");
+          startBtn.disabled = false;
+          pauseBtn.disabled = true;
+          stopBtn.disabled = true;
+          pauseBtnText.textContent = "暂停";
+          emptyStage.style.display = "block";
+          const detail = event && event.error && event.error.message ? `：${event.error.message}` : "";
+          showToast(`录制异常中断${detail}`);
+        };
+
         mediaRecorder.onstop = () => {
           const mimeType = mediaRecorder.mimeType || selected.mime || "video/webm";
           const ext = mimeType.includes("mp4") ? "mp4" : "webm";
           const blob = new Blob(recordedChunks, { type: mimeType });
+          recordedChunks = [];
+          recordedBytes = 0;
           const url = URL.createObjectURL(blob);
           const filename = buildTimestampName(ext);
           const duration = formatDuration(elapsedMs);
